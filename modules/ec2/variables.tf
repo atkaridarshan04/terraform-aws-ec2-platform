@@ -1,3 +1,8 @@
+variable "tags" {
+    description = "Tags to apply to all resources"
+    type =  map(string)
+}
+
 variable "public_subnets" {
   description = "Subnet ID where the EC2 instance will be deployed"
   type        = list(string)

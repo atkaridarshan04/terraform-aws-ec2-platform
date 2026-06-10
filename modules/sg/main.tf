@@ -44,7 +44,5 @@ module "security_group" {
     }
   }
 
-  tags = {
-    Environment = "dev"
-  }
+  tags = var.tags
 }

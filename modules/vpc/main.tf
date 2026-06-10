@@ -13,8 +13,5 @@ module "vpc" {
 
   enable_dns_hostnames = true # Enable DNS hostnames for the VPC, # This enables output DNS names for EC2 instances
 
-  tags = {
-    Terraform   = "true"
-    Environment = "dev"
-  }
+  tags = var.tags
 }

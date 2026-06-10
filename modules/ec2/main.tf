@@ -19,8 +19,5 @@ module "ec2_instance" {
 
   associate_public_ip_address = true  # Associate a public IP address with the instance
 
-  tags = {
-    Terraform   = "true"
-    Environment = "dev"
-  }
+  tags = var.tags
 }
