@@ -1,0 +1,20 @@
+module "vpc" {
+  source = "terraform-aws-modules/vpc/aws"
+
+  name = "my-vpc"
+  cidr = var.vpc_cidr
+
+  azs             = var.azs
+  public_subnets  = [for i in range(length(var.azs)) : cidrsubnet(var.vpc_cidr, 8, i)]
+  private_subnets = [for i in range(length(var.azs)) : cidrsubnet(var.vpc_cidr, 8, i + 10)]
+
+  enable_nat_gateway = false
+  enable_vpn_gateway = false
+
+  enable_dns_hostnames = true # Enable DNS hostnames for the VPC, # This enables output DNS names for EC2 instances
+
+  tags = {
+    Terraform   = "true"
+    Environment = "dev"
+  }
+}

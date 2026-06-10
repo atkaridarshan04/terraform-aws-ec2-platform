@@ -1,0 +1,50 @@
+module "security_group" {
+  source = "terraform-aws-modules/security-group/aws"
+
+  name        = "example"
+  description = "Example security group"
+  vpc_id      = var.vpc_id
+
+  ingress_rules = {
+    # https = {
+    #   from_port   = 443
+    #   ip_protocol = "tcp"
+    #   cidr_ipv4   = "10.0.0.0/16"
+    #   description = "HTTPS from internal"
+    # }
+
+    http = {
+      from_port   = 80
+      to_port     = 80
+      ip_protocol = "tcp"
+      cidr_ipv4   = "0.0.0.0/0" # 0.0.0.0/0 means all IPs
+      description = "HTTP from Anywhere"
+    }
+
+    ssh = {
+      from_port   = 22
+      to_port     = 22
+      ip_protocol = "tcp"
+      cidr_ipv4   = "0.0.0.0/0"
+      description = "SSH from Anywhere"
+    }
+
+    self-all = {
+      ip_protocol                  = "-1" # -1 means all protocols
+      referenced_security_group_id = "self"
+      description                  = "All traffic from members of this SG"
+    }
+  }
+
+  egress_rules = {
+    # Egress Output to Anywhere
+    all = {
+      ip_protocol = "-1"
+      cidr_ipv4   = "0.0.0.0/0"
+    }
+  }
+
+  tags = {
+    Environment = "dev"
+  }
+}
