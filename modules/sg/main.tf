@@ -17,17 +17,17 @@ module "security_group" {
       from_port   = 80
       to_port     = 80
       ip_protocol = "tcp"
-      cidr_ipv4   = "0.0.0.0/0" # 0.0.0.0/0 means all IPs
-      description = "HTTP from Anywhere"
+      referenced_security_group_id = var.alb_sg_id  # only allow traffic from the ALB security group
+      description = "HTTP from ALB Only"
     }
 
-    ssh = {
-      from_port   = 22
-      to_port     = 22
-      ip_protocol = "tcp"
-      cidr_ipv4   = "0.0.0.0/0"
-      description = "SSH from Anywhere"
-    }
+    # ssh = {
+    #   from_port   = 22
+    #   to_port     = 22
+    #   ip_protocol = "tcp"
+    #   cidr_ipv4   = "0.0.0.0/0"  # 0.0.0.0/0 means all IPs
+    #   description = "SSH from Anywhere"
+    # }
 
     self-all = {
       ip_protocol                  = "-1" # -1 means all protocols

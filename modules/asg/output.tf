@@ -11,7 +11,7 @@ output "autoscaling_group_arn" {
 output "launch_template_id" {
   description = "Launch Template ID"
   value       = module.asg.launch_template_id
-}   
+}
 
 output "launch_template_arn" {
   description = "Launch Template ARN"

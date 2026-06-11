@@ -19,11 +19,11 @@ variable "instance_type" {
 }
 
 variable "sg_id" {
-  type    = string
-  default = "Security Group ID to attach to EC2"
+  type        = string
+  description = "Security Group ID to attach to EC2"
 }
 
-variable "az" {
-  type    = string
-  default = "Availability Zone to place the"
+variable "alb_target_groups" {
+  type        = map(object({ arn = string }))
+  description = "ALB Target Group ARN to attach to ASG"
 }

@@ -40,6 +40,34 @@ output "iam_role_name" {
   value       = module.asg.iam_role_name
 }
 
+# ---------- ALB -------------
+
+output "alb_arn" {
+  description = "The ID and ARN of the load balancer we created"
+  value       = module.alb.alb_arn
+}
+
+output "alb_arn_suffix" {
+  description = "ARN suffix of our load balancer - can be used with CloudWatch"
+  value       = module.alb.alb_arn_suffix
+}
+
+output "alb_dns_name" {
+  description = "The DNS name of the load balancer"
+  value       = module.alb.alb_dns_name
+}
+
+# output "target_groups" {
+#   description = "Map of target groups created and their attributes"
+#   value       = module.alb.target_groups
+# }
+
+output "security_group_id" {
+  description = "ID of the security group"
+  value       = module.alb.security_group_id
+}
+
+
 # ---------- EC2 ------------
 # output "key_pari_name" {
 #   description = "Key Pair Name"

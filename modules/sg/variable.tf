@@ -7,3 +7,8 @@ variable "vpc_id" {
     description = "VPC ID"  
     type = string
 }
+
+variable "alb_sg_id" {
+    default = "ALB Security Group ID"
+    type = string
+}

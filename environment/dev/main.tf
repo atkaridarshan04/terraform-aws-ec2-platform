@@ -12,12 +12,20 @@ module "sg" {
 }
 
 module "asg" {
-    source = "../../modules/asg"
-    private_subnets = module.vpc.private_subnets
-    ami_id = local.ami_id
-    instance_type = "t3.medium"
-    sg_id = module.sg.sg_id
-    tags = local.tags
+  source            = "../../modules/asg"
+  private_subnets   = module.vpc.private_subnets
+  ami_id            = local.ami_id
+  instance_type     = "t3.medium"
+  sg_id             = module.sg.sg_id
+  alb_target_groups = module.alb.target_groups
+  tags              = local.tags
+}
+
+module "alb" {
+  source         = "../../modules/alb"
+  vpc_id         = module.vpc.vpc_id
+  public_subnets = module.vpc.public_subnets
+  tags           = local.tags
 }
 
 # ------------------

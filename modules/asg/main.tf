@@ -8,8 +8,16 @@ module "asg" {
   max_size                  = 4
   desired_capacity          = 2
   wait_for_capacity_timeout = "10m" # Wait for capacity to be available before scaling. In simple terms, the ASG will wait unitl timeout for the desired capacity to be available before scaling up.
-  health_check_type         = "EC2" # Uses EC2 status checks
+  health_check_type         = "ELB" # Uses ELB health checks
   vpc_zone_identifier       = var.private_subnets
+
+  # Attaches the ASG to the ALB target group for health checks.
+  traffic_source_attachments = {
+    app-alb = {
+      traffic_source_identifier = var.alb_target_groups["app"].arn
+      traffic_source_type       = "elbv2" # default
+    }
+  }
 
   # Lifecycle hook pauses an instance during `Launch` or `Termination` before continuing.
   initial_lifecycle_hooks = [
@@ -49,6 +57,7 @@ module "asg" {
 
   image_id          = var.ami_id
   instance_type     = var.tags.Environment == "dev" ? "t3.micro" : var.instance_type
+  user_data         = filebase64("${path.module}/../../user_data.sh")
   ebs_optimized     = var.tags.Environment == "dev" ? false : true
   enable_monitoring = true
 
@@ -60,6 +69,7 @@ module "asg" {
   iam_role_tags = {
     CustomIamRole = "Yes"
   }
+
   iam_role_policies = {
     AmazonSSMManagedInstanceCore = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore" # Allow SSM access for instance identity. No SSH required.
   }
@@ -101,10 +111,22 @@ module "asg" {
     cpu_credits = var.tags.Environment == "dev" ? "standard" : "unlimited"
   }
 
-  instance_market_options = {
-    market_type = "spot"
-    spot_options = {
-      block_duration_minutes = 60 # Request fixed duration spot.
+  # Mixed Instance Policy lets ASG automatically fall back to on-demand if spot capacity is unavailable.
+  # capacity_rebalance proactively replaces spot instances before AWS reclaims them (2-min notice).
+  capacity_rebalance         = true
+  use_mixed_instances_policy = true # required flag to activate mixed_instances_policy block
+  mixed_instances_policy = {
+    instances_distribution = {
+      on_demand_base_capacity                  = 1                          # always keep 1 on-demand as a guaranteed floor
+      on_demand_percentage_above_base_capacity = 0                          # everything above the floor = spot
+      spot_allocation_strategy                 = "price-capacity-optimized" # balances interruption risk + price (recommended since 2023)
+    }
+    launch_template = { # override must be nested inside launch_template per the module docs
+      override = [
+        { instance_type = "t3.micro" },
+        { instance_type = "t3a.micro" }, # AMD variant fallback pool — same perf, cheaper spot price
+        { instance_type = "t3.small" },  # larger fallback if micro pools are exhausted
+      ]
     }
   }
 
@@ -140,10 +162,6 @@ module "asg" {
       resource_type = "volume"
       tags          = { WhatAmI = "Volume" }
     },
-    {
-      resource_type = "spot-instances-request"
-      tags          = { WhatAmI = "SpotInstanceRequest" }
-    }
   ]
 
   tags = var.tags

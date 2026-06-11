@@ -9,7 +9,7 @@ module "vpc" {
   private_subnets = [for i in range(length(var.azs)) : cidrsubnet(var.vpc_cidr, 8, i + 10)]
 
   enable_nat_gateway = true
-  single_nat_gateway = true
+  single_nat_gateway = var.tags.Environment == "dev" ? true : false # false for High Availability
 
   enable_vpn_gateway = false
 
