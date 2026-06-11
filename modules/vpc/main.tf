@@ -8,9 +8,12 @@ module "vpc" {
   public_subnets  = [for i in range(length(var.azs)) : cidrsubnet(var.vpc_cidr, 8, i)]
   private_subnets = [for i in range(length(var.azs)) : cidrsubnet(var.vpc_cidr, 8, i + 10)]
 
-  enable_nat_gateway = false
+  enable_nat_gateway = true
+  single_nat_gateway = true
+
   enable_vpn_gateway = false
 
+  enable_dns_support   = true
   enable_dns_hostnames = true # Enable DNS hostnames for the VPC, # This enables output DNS names for EC2 instances
 
   tags = var.tags

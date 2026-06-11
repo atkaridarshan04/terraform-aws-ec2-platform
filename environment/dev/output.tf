@@ -1,3 +1,4 @@
+# ------- VPC -------------
 output "vpc_id" {
   description = "VPC ID"
   value       = module.vpc.vpc_id
@@ -18,32 +19,54 @@ output "sg_id" {
   value       = module.sg.sg_id
 }
 
-output "key_pari_name" {
-  description = "Key Pair Name"
-  value       = aws_key_pair.deployer.key_name
+# ----------- ASG -----------
+output "asg_name" {
+  description = "Auto Scaling Group name"
+  value       = module.asg.autoscaling_group_name
 }
 
-output "ec2_instance_public_ip" {
-  description = "Public IP Address of EC2 Instance"
-  value       = module.ec2.ec2_public_ip
+output "launch_template_id" {
+  description = "Launch Template ID"
+  value       = module.asg.launch_template_id
 }
 
-output "ec2_private_ip" {
-  description = "Private IP Address of EC2 Instance"
-  value       = module.ec2.ec2_private_ip
+output "launch_template_latest_version" {
+  description = "Latest Launch Template version"
+  value       = module.asg.launch_template_latest_version
 }
 
-output "ec2_instance_id" {
-  description = "EC2 Instance ID"
-  value       = module.ec2.ec2_instance_id
+output "iam_role_name" {
+  description = "EC2 IAM role name"
+  value       = module.asg.iam_role_name
 }
 
-output "ec2_public_dns" {
-  description = "The public DNS name assigned to the instance. For EC2-VPC, this is only available if you've enabled DNS hostnames for your VPC"
-  value       = module.ec2.ec2_public_dns
-}
+# ---------- EC2 ------------
+# output "key_pari_name" {
+#   description = "Key Pair Name"
+#   value       = aws_key_pair.deployer.key_name
+# }
 
-output "ec2_private_dns" {
-  description = "The private DNS name assigned to the instance. For EC2-VPC, this is only available if you've enabled DNS hostnames for your VPC"
-  value       = module.ec2.ec2_private_dns
-}
+# output "ec2_instance_public_ip" {
+#   description = "Public IP Address of EC2 Instance"
+#   value       = module.ec2.ec2_public_ip
+# }
+
+# output "ec2_private_ip" {
+#   description = "Private IP Address of EC2 Instance"
+#   value       = module.ec2.ec2_private_ip
+# }
+
+# output "ec2_instance_id" {
+#   description = "EC2 Instance ID"
+#   value       = module.ec2.ec2_instance_id
+# }
+
+# output "ec2_public_dns" {
+#   description = "The public DNS name assigned to the instance. For EC2-VPC, this is only available if you've enabled DNS hostnames for your VPC"
+#   value       = module.ec2.ec2_public_dns
+# }
+
+# output "ec2_private_dns" {
+#   description = "The private DNS name assigned to the instance. For EC2-VPC, this is only available if you've enabled DNS hostnames for your VPC"
+#   value       = module.ec2.ec2_private_dns
+# }
