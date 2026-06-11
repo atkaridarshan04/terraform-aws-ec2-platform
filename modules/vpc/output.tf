@@ -22,3 +22,8 @@ output "azs" {
   description = "Available Availability Zones"
   value       = module.vpc.azs
 }
+
+output "database_subnet_group" {
+  description = "Database Subnet Group"
+  value       = module.vpc.database_subnet_group
+}

@@ -8,6 +8,7 @@ module "vpc" {
 module "sg" {
   source = "../../modules/sg"
   vpc_id = module.vpc.vpc_id
+  alb_sg_id = module.alb.security_group_id
   tags   = local.tags
 }
 
@@ -16,8 +17,10 @@ module "asg" {
   private_subnets   = module.vpc.private_subnets
   ami_id            = local.ami_id
   instance_type     = "t3.medium"
-  sg_id             = module.sg.sg_id
+  sg_id             = module.sg.app_sg_id
   alb_target_groups = module.alb.target_groups
+  db_host           = module.rds.db_instance_endpoint
+  
   tags              = local.tags
 }
 
@@ -26,6 +29,13 @@ module "alb" {
   vpc_id         = module.vpc.vpc_id
   public_subnets = module.vpc.public_subnets
   tags           = local.tags
+}
+
+module "rds" {
+    source = "../../modules/rds"
+    db_sg_id = module.sg.db_sg_id
+    database_subnet_group = module.vpc.database_subnet_group
+    tags   = local.tags
 }
 
 # ------------------

@@ -14,10 +14,15 @@ output "private_subnets" {
   value       = module.vpc.private_subnets
 }
 
-output "sg_id" {
-  description = "Security Group ID"
-  value       = module.sg.sg_id
+output "database_subnet_group" {
+  description = "Database Subnet Group"
+  value       = module.vpc.database_subnet_group
 }
+output "app_sg_id" {
+  description = "Security Group ID"
+  value       = module.sg.app_sg_id
+}
+
 
 # ----------- ASG -----------
 output "asg_name" {
@@ -40,8 +45,8 @@ output "iam_role_name" {
   value       = module.asg.iam_role_name
 }
 
-# ---------- ALB -------------
 
+# ---------- ALB -------------
 output "alb_arn" {
   description = "The ID and ARN of the load balancer we created"
   value       = module.alb.alb_arn
@@ -62,9 +67,48 @@ output "alb_dns_name" {
 #   value       = module.alb.target_groups
 # }
 
-output "security_group_id" {
+
+# ---------- SG -------------
+output "app_security_group_id" {
   description = "ID of the security group"
   value       = module.alb.security_group_id
+}
+
+output "db_sg_id" {
+    description = "Postgres DB Security Group ID"
+    value = module.sg.db_sg_id
+}
+
+
+# ---------- RDS ------------
+output "db_instance_address" {
+  description = "The address of the RDS instance"
+  value       = module.rds.db_instance_address
+}
+
+output "db_instance_arn" {
+  description = "The ARN of the RDS instance"
+  value       = module.rds.db_instance_arn
+}
+
+output "db_instance_availability_zone" {
+  description = "The availability zone of the RDS instance"
+  value       = module.rds.db_instance_availability_zone
+}
+
+output "db_instance_endpoint" {
+  description = "The connection endpoint"
+  value       = module.rds.db_instance_endpoint
+}
+
+output "db_instance_engine" {
+  description = "The database engine"
+  value       = module.rds.db_instance_engine
+}
+
+output "db_instance_engine_version_actual" {
+  description = "The running version of the database"
+  value       = module.rds.db_instance_engine_version_actual
 }
 
 

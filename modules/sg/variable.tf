@@ -9,6 +9,6 @@ variable "vpc_id" {
 }
 
 variable "alb_sg_id" {
-    default = "ALB Security Group ID"
+    description = "ALB Security Group ID"
     type = string
 }

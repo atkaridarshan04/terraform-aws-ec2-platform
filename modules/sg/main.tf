@@ -1,7 +1,7 @@
-module "security_group" {
+module "app_sg" {
   source = "terraform-aws-modules/security-group/aws"
 
-  name        = "example"
+  name        = "app-sg"
   description = "Example security group"
   vpc_id      = var.vpc_id
 
@@ -38,6 +38,34 @@ module "security_group" {
 
   egress_rules = {
     # Egress Output to Anywhere
+    all = {
+      ip_protocol = "-1"
+      cidr_ipv4   = "0.0.0.0/0"
+    }
+  }
+
+  tags = var.tags
+}
+
+# PostgreSQL Security Group
+module "db_sg" {
+  source = "terraform-aws-modules/security-group/aws"
+
+  name        = "postgres-sg"
+  description = "PostgreSQL security group"
+  vpc_id      = var.vpc_id
+
+  ingress_rules = {
+    postgres = {
+      from_port                    = 5432
+      to_port                      = 5432
+      ip_protocol                  = "tcp"
+      description                  = "PostgreSQL access from app security group only"
+      referenced_security_group_id = module.app_sg.id # only allow traffic from the app security group
+    }
+  }
+
+  egress_rules = {
     all = {
       ip_protocol = "-1"
       cidr_ipv4   = "0.0.0.0/0"

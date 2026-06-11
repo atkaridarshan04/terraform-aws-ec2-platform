@@ -57,7 +57,9 @@ module "asg" {
 
   image_id          = var.ami_id
   instance_type     = var.tags.Environment == "dev" ? "t3.micro" : var.instance_type
-  user_data         = filebase64("${path.module}/../../user_data.sh")
+  user_data         = base64encode(templatefile("${path.module}/../../user_data.tpl", {
+    db_host = var.db_host
+  }))
   ebs_optimized     = var.tags.Environment == "dev" ? false : true
   enable_monitoring = true
 
