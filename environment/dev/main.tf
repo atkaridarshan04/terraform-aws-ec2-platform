@@ -64,6 +64,27 @@ module "s3" {
   tags           = local.tags
 }
 
+module "alarms" {
+  source = "../../modules/observability/alarms"
+
+  asg_name               = module.asg.autoscaling_group_name
+  alb_arn_suffix         = module.alb.alb_arn_suffix
+  tg_arn_suffix          = module.alb.target_groups["app"].arn_suffix
+  db_instance_identifier = "postgres-db"
+
+  tags = local.tags
+}
+
+module "dashboard" {
+  source = "../../modules/observability/dashboard"
+
+  asg_name               = module.asg.autoscaling_group_name
+  alb_arn_suffix         = module.alb.alb_arn_suffix
+  tg_arn_suffix          = module.alb.target_groups["app"].arn_suffix
+  db_instance_identifier = "postgres-db"
+  aws_region             = local.aws_region
+}
+
 # ------------------
 # Key Pair
 # ------------------

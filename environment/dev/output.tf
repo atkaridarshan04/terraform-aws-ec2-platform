@@ -179,3 +179,55 @@ output "alb_log_bucket" {
 #   description = "The private DNS name assigned to the instance. For EC2-VPC, this is only available if you've enabled DNS hostnames for your VPC"
 #   value       = module.ec2.ec2_private_dns
 # }
+
+# ---------- Alarms ----------
+output "alarm_cpu_high_arn" {
+  description = "ARN of EC2 CPU high alarm"
+  value       = module.alarms.alarm_cpu_high_arn
+}
+
+output "alarm_mem_high_arn" {
+  description = "ARN of EC2 memory high alarm"
+  value       = module.alarms.alarm_mem_high_arn
+}
+
+output "alarm_disk_high_arn" {
+  description = "ARN of EC2 disk high alarm"
+  value       = module.alarms.alarm_disk_high_arn
+}
+
+output "alarm_unhealthy_hosts_arn" {
+  description = "ARN of ALB unhealthy hosts alarm"
+  value       = module.alarms.alarm_unhealthy_hosts_arn
+}
+
+output "alarm_alb_5xx_arn" {
+  description = "ARN of ALB 5xx error alarm"
+  value       = module.alarms.alarm_alb_5xx_arn
+}
+
+output "alarm_rds_connections_high_arn" {
+  description = "ARN of RDS connections high alarm"
+  value       = module.alarms.alarm_rds_connections_high_arn
+}
+
+output "alarm_rds_cpu_high_arn" {
+  description = "ARN of RDS CPU high alarm"
+  value       = module.alarms.alarm_rds_cpu_high_arn
+}
+
+output "alarm_rds_free_storage_low_arn" {
+  description = "ARN of RDS free storage low alarm"
+  value       = module.alarms.alarm_rds_free_storage_low_arn
+}
+
+# ---------- Dashboard ----------
+output "dashboard_name" {
+  description = "Name of the CloudWatch dashboard"
+  value       = module.dashboard.dashboard_name
+}
+
+output "dashboard_arn" {
+  description = "ARN of the CloudWatch dashboard"
+  value       = module.dashboard.dashboard_arn
+}
