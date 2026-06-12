@@ -12,7 +12,7 @@ module "log_group_nginx_access" {
 # nginx error logs — lower volume, keep longer for incident debugging
 module "log_group_nginx_error" {
   source  = "terraform-aws-modules/cloudwatch/aws//modules/log-group"
-  version = "~> 3.0"
+  version = "~> 5.0"
 
   name              = "/aws/ec2/nginx/error"
   retention_in_days = 90
@@ -23,7 +23,7 @@ module "log_group_nginx_error" {
 # OS system logs — keep longest, useful for security and OS-level issues
 module "log_group_system" {
   source  = "terraform-aws-modules/cloudwatch/aws//modules/log-group"
-  version = "~> 3.0"
+  version = "~> 5.0"
 
   name              = "/aws/ec2/system"
   retention_in_days = 90

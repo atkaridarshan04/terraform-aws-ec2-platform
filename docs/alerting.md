@@ -16,20 +16,20 @@ CloudWatch Alarm (ALARM state)
 
 ## 1. Which Alarms Are Wired to SNS (and Why)
 
-Not every alarm sends a notification. The split is intentional:
+All 8 alarms notify SNS on both `ALARM` and `OK` transitions:
 
-| Alarm | Notifies SNS | Reason |
-|-------|-------------|--------|
-| `*-unhealthy-hosts` | ✅ | Directly means traffic is failing — needs immediate action |
-| `*-alb-5xx` | ✅ | Application is returning errors to users |
-| `*-rds-connections-high` | ✅ | Connection pool exhaustion leads to downtime |
-| `*-rds-cpu-high` | ✅ | RDS CPU saturation degrades the entire app |
-| `*-rds-free-storage-low` | ✅ | RDS running out of storage causes a hard crash |
-| `*-cpu-high` | ✅ | EC2 CPU saturation — ASG scaling may not have triggered |
-| `*-mem-high` | ✅ | Memory pressure not visible to the ASG scaler |
-| `*-disk-high` | ✅ | Disk full on an instance causes nginx/app failures |
+| Alarm | Reason |
+|-------|--------|
+| `*-unhealthy-hosts` | Directly means traffic is failing — needs immediate action |
+| `*-alb-5xx` | Application is returning errors to users |
+| `*-rds-connections-high` | Connection pool exhaustion leads to downtime |
+| `*-rds-cpu-high` | RDS CPU saturation degrades the entire app |
+| `*-rds-free-storage-low` | RDS running out of storage causes a hard crash |
+| `*-cpu-high` | EC2 CPU saturation — ASG scaling may not have triggered |
+| `*-mem-high` | Memory pressure not visible to the ASG scaler |
+| `*-disk-high` | Disk full on an instance causes nginx/app failures |
 
-All alarms are currently wired to SNS. In a larger production setup you would split into severity tiers (e.g. a `warning` topic with lower thresholds that doesn't page anyone at 2am, and a `critical` topic that does). For this stack, a single critical topic is appropriate.
+In a larger production setup you would split into severity tiers (a `warning` topic for CPU/disk, a `critical` topic for unhealthy hosts/RDS down). For this stack, a single critical topic is appropriate.
 
 ### How It's Declared in Code
 

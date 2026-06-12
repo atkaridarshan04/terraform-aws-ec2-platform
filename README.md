@@ -1,11 +1,14 @@
-# HA RDS Deployment
+# AWS High-Availability Web Stack with RDS, WAF & Full Observability
 
-A Terraform project that deploys a highly available web application stack on AWS with an Auto Scaling Group (ASG), Application Load Balancer (ALB), and a managed PostgreSQL RDS instance.
+A Terraform project that deploys a highly available web application stack on AWS with an Auto Scaling Group (ASG), Application Load Balancer (ALB), a managed PostgreSQL RDS instance, WAF, and full observability.
 
 ## Architecture
 
 ```
 Internet
+   │
+   ▼
+[WAF] (Regional Web ACL — rate limiting, SQLi, common exploits)
    │
    ▼
 [ALB] (public subnets, multi-AZ)
@@ -18,6 +21,9 @@ Internet
    │
    ▼
 [CloudWatch] (metrics, logs, alarms, dashboard)
+   │
+   ▼
+[SNS → Email] (critical alerts on ALARM + OK)
 ```
 
 **Region:** `ap-south-1`
@@ -26,12 +32,20 @@ Internet
 
 | Module | Description |
 |--------|-------------|
-| `networking/vpc` | VPC with public, private, and database subnet tiers across multiple AZs |
+| `networking/vpc` | VPC with public, private, and database subnet tiers across 2 AZs |
 | `networking/sg` | Security groups for ALB, app instances, and RDS |
 | `compute/alb` | Application Load Balancer with target groups and health check (`/health`) |
 | `compute/asg` | Launch template + Auto Scaling Group; EC2 instances bootstrapped via `user_data.tpl` |
-| `database/rds` | PostgreSQL RDS instance in database subnets |
-| `observability` | CloudWatch agent config (SSM), log groups, alarms, and dashboard |
+| `database/rds` | PostgreSQL 17 RDS instance in database subnets |
+| `security/waf` | WAFv2 Web ACL (rate limiting, CommonRuleSet, KnownBadInputs, SQLi) attached to ALB |
+| `security/iam` | EC2 IAM role with SSM, CloudWatch agent, and Secrets Manager permissions |
+| `security/secretsmanager` | RDS password stored in Secrets Manager; fetched at boot, never in user_data |
+| `security/ssm` | CloudWatch agent config stored in SSM Parameter Store |
+| `storage/s3` | S3 buckets for ALB access logs and WAF logs |
+| `observability/logs` | CloudWatch log groups for nginx access, nginx error, and system logs |
+| `observability/alarms` | CloudWatch alarms for EC2, ALB, and RDS — all wired to SNS |
+| `observability/notifications` | SNS topic with CloudWatch publish policy + email subscriptions |
+| `observability/dashboard` | Single-pane CloudWatch dashboard (9 widgets across EC2, ALB, RDS) |
 
 ## Project Structure
 
@@ -40,7 +54,7 @@ ha-rds-deployment/
 ├── bootstrap/                  # One-time setup: creates S3 bucket for Terraform state
 ├── environment/
 │   ├── dev/                    # Dev environment root module
-│   └── prod/                   # Prod environment root module
+│   └── prod/                   # Prod environment root module (empty)
 ├── modules/
 │   ├── networking/
 │   │   ├── vpc/
@@ -51,8 +65,21 @@ ha-rds-deployment/
 │   │   └── ec2/                # Standalone EC2 module (currently unused)
 │   ├── database/
 │   │   └── rds/
-│   └── observability/          # CloudWatch agent, log groups, alarms, dashboard
+│   ├── security/
+│   │   ├── waf/
+│   │   ├── iam/
+│   │   ├── secretsmanager/
+│   │   └── ssm/
+│   ├── storage/
+│   │   └── s3/
+│   └── observability/
+│       ├── logs/
+│       ├── alarms/
+│       ├── notifications/
+│       └── dashboard/
+├── docs/                       # Architecture and operational documentation
 ├── assets/                     # Screenshots
+├── test.sh                     # Instance validation script (run on EC2 after deploy)
 └── user_data.tpl               # EC2 bootstrap script (Terraform template)
 ```
 
@@ -77,39 +104,102 @@ terraform plan
 terraform apply
 ```
 
+After apply, confirm the SNS email subscriptions — both addresses in `local.email_addresses` will receive a confirmation email from AWS. Alarms will not deliver notifications until confirmed.
+
 ### Key Outputs
 
 | Output | Description |
 |--------|-------------|
 | `alb_dns_name` | DNS name to reach the application |
-| `db_instance_endpoint` | RDS connection endpoint passed to EC2 instances |
+| `db_instance_endpoint` | RDS connection endpoint |
 | `asg_name` | Auto Scaling Group name |
 | `launch_template_id` | EC2 launch template ID |
+| `waf_web_acl_arn` | WAF Web ACL ARN attached to the ALB |
+| `sns_critical_alerts_topic_arn` | SNS topic ARN for alarm notifications |
 
 ## EC2 Bootstrap (`user_data.tpl`)
 
 Each EC2 instance runs a bootstrap script on first launch that:
 
-1. Installs `nginx`, `postgresql-client`, and the CloudWatch agent
-2. Fetches the CloudWatch agent config from SSM Parameter Store
-3. Waits up to 5 minutes for RDS to be reachable (retries every 15s)
-4. Creates a `health_check` table and upserts the instance hostname
-5. Serves an HTML status page at port 80 showing DB connection status, server hostname, private IP, and active server count
+1. Installs `nginx`, `postgresql-client`, `curl`, `unzip`, and AWS CLI v2
+2. Adds the `cwagent` user to the `adm` group (required to read nginx + syslog files)
+3. Fetches the CloudWatch agent config from SSM and starts the agent
+4. Fetches the DB password from Secrets Manager at boot time (never stored in the launch template)
+5. Waits up to 5 minutes for RDS to be reachable (retries every 15s)
+6. Creates a `health_check` table and upserts the instance hostname
+7. Serves an HTML status page at port 80 showing DB connection status, hostname, private IP, and active server count
 
-The `${db_host}` placeholder is injected by Terraform at deploy time.
+## Security
+
+| Control | Detail |
+|---------|--------|
+| WAF | Rate limiting (1000 req/5 min), CommonRuleSet, KnownBadInputsRuleSet, SQLiRuleSet |
+| WAF logs | All requests logged to S3 (`aws-waf-logs-*`); `authorization` and `cookie` headers redacted |
+| Secrets | RDS password in Secrets Manager; EC2 role scoped to that specific secret ARN only |
+| IMDSv2 | Enforced on all instances (`http_tokens = required`, hop limit = 1) |
+| Encryption | EBS volumes encrypted; WAF log bucket encrypted at rest (AES256) |
+| SSM | No SSH required; Session Manager enabled via `AmazonSSMManagedInstanceCore` |
 
 ## Observability
 
-The `observability` module sets up full CloudWatch monitoring for the stack:
+| Resource | Detail |
+|----------|--------|
+| CloudWatch agent | Memory, disk (ext4), swap, CPU iowait, network, processes |
+| Log groups | `/aws/ec2/nginx/access` (30d), `/aws/ec2/nginx/error` (90d), `/aws/ec2/system` (90d) |
+| Alarms | 8 alarms across EC2/ASG, ALB, RDS — all send to SNS on ALARM and OK |
+| SNS | `dev-critical-alerts` topic; email subscriptions require manual confirmation |
+| Dashboard | `ha-rds-deployment` — 9 widgets: EC2 CPU/memory/disk, ALB requests/hosts/latency, RDS CPU/connections/storage |
 
-| Resource | Description |
-|----------|-------------|
-| SSM Parameter | CloudWatch agent config (memory, disk, swap metrics) |
-| Log Groups | `/aws/ec2/nginx/access`, `/aws/ec2/nginx/error`, `/aws/ec2/system` |
-| Alarms | CPU, memory, disk, unhealthy host count, RDS connections |
-| Dashboard | Single-pane view of ASG + RDS metrics |
+See `docs/` for detailed documentation on each observability component.
 
-EC2 instances push OS-level metrics (memory, disk) via the CloudWatch agent. Hypervisor-level metrics (CPU, network, disk I/O) flow automatically via `enable_monitoring = true` in the launch template.
+## Instance Validation
+
+The stack is self-validating — each instance runs the bootstrap script on launch and serves a status page at the ALB DNS showing DB connection status, hostname, and active server count. No external validation is required under normal conditions.
+
+If something looks wrong (log streams missing, alarms in `INSUFFICIENT_DATA`, DB status failing on the web page), connect to an instance via SSM and run `test.sh` to diagnose.
+
+**Connect to an instance:**
+
+```bash
+# Get an instance ID from the ASG
+aws autoscaling describe-auto-scaling-groups \
+  --auto-scaling-group-names <asg_name> \
+  --region ap-south-1 \
+  --query 'AutoScalingGroups[0].Instances[*].InstanceId' \
+  --output table
+
+# Start a session
+aws ssm start-session --target <instance-id> --region ap-south-1
+```
+
+**Run the validation script:**
+
+```bash
+# Inside the SSM session
+sudo bash /home/ubuntu/test.sh
+```
+
+Or upload and run in one step from your local machine:
+
+```bash
+aws ssm send-command \
+  --instance-ids <instance-id> \
+  --document-name "AWS-RunShellScript" \
+  --parameters commands=["sudo bash /home/ubuntu/test.sh"] \
+  --region ap-south-1 \
+  --query 'Command.CommandId' \
+  --output text
+
+# Then check the output
+aws ssm get-command-invocation \
+  --command-id <command-id> \
+  --instance-id <instance-id> \
+  --region ap-south-1 \
+  --query 'StandardOutputContent' \
+  --output text
+```
+
+`test.sh` validates: AWS CLI, IMDSv2, Secrets Manager access, RDS connectivity, nginx, CloudWatch agent, SSM agent, and log shipping (cwagent `adm` group, log file existence, agent config, nginx access log).
 
 ## Screenshots
 

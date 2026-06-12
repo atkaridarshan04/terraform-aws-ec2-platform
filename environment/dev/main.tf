@@ -75,7 +75,7 @@ module "asg" {
   db_secret_name                = module.secrets.secret_name
   aws_region                    = local.aws_region
   ec2_iam_role_name             = module.iam.ec2_iam_role_name
-  ec2_iam_instance_profile_name = module.iam.ec2_iam_instance_profile_arn
+  ec2_iam_instance_profile_name = module.iam.ec2_iam_instance_profile_name
 
   tags = local.tags
 }

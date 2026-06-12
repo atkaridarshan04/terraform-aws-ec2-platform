@@ -77,6 +77,8 @@ The agent fills in the gaps that the hypervisor cannot see (anything inside the 
 |---|---|
 | `/aws/ec2/nginx/access` | `/var/log/nginx/access.log` |
 | `/aws/ec2/nginx/error` | `/var/log/nginx/error.log` |
-| `/aws/ec2/system` | `/var/log/messages` |
+| `/aws/ec2/system` | `/var/log/syslog` |
+
+> The `cwagent` user is added to the `adm` group in `user_data.tpl` so it can read nginx and syslog files (owned `root:adm 640` on Ubuntu). Without this, the agent starts successfully but no log streams appear in CloudWatch.
 
 Each log stream is named `{instance_id}` so logs from each instance are separated automatically.

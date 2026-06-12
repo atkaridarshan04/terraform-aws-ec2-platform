@@ -26,7 +26,7 @@ The dashboard uses the CloudWatch 24-unit grid. Each widget is 8 units wide × 6
 |--------|--------|-----------|------|-------|
 | EC2 CPU % | `CPUUtilization` | `AWS/EC2` | Average | Hypervisor metric; no agent needed |
 | EC2 Memory % | `mem_used_percent` | `CWAgent` | Average | Requires CloudWatch agent |
-| EC2 Disk % (/) | `disk_used_percent` | `CWAgent` | Average | Scoped to path `/`, fstype `xfs` |
+| EC2 Disk % (/) | `disk_used_percent` | `CWAgent` | Average | Scoped to path `/`, fstype `ext4` |
 
 ### Row 2 — ALB
 

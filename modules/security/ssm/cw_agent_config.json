@@ -72,7 +72,7 @@
             "retention_in_days": 30
           },
           {
-            "file_path": "/var/log/messages",
+            "file_path": "/var/log/syslog",
             "log_group_name": "/aws/ec2/system",
             "log_stream_name": "{instance_id}",
             "retention_in_days": 30

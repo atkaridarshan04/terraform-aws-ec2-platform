@@ -68,7 +68,7 @@ module "alarm_disk_high" {
   dimensions = {
     AutoScalingGroupName = var.asg_name
     path                 = "/"
-    fstype               = "xfs"
+    fstype               = "ext4"
   }
 
   alarm_actions = [var.sns_topic_arn]

@@ -3,12 +3,26 @@
 set -e
 
 # Update packages
-apt update -y
-apt install -y nginx postgresql-client
+apt-get update -y
+apt-get install -y nginx postgresql-client unzip curl
+
+# Install AWS CLI v2
+curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+unzip -q /tmp/awscliv2.zip -d /tmp
+/tmp/aws/install
+rm -rf /tmp/awscliv2.zip /tmp/aws
 
 # Install CloudWatch agent
 wget -q https://s3.amazonaws.com/amazoncloudwatch-agent/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb -O /tmp/amazon-cloudwatch-agent.deb
 dpkg -i /tmp/amazon-cloudwatch-agent.deb
+
+# cwagent user is created by dpkg above — add to adm group so it can read
+# nginx logs (/var/log/nginx/*) and syslog (/var/log/syslog), both owned root:adm 640
+usermod -aG adm cwagent
+
+# Ensure nginx log files exist before agent starts — agent skips files that don't exist at startup
+mkdir -p /var/log/nginx
+touch /var/log/nginx/access.log /var/log/nginx/error.log
 
 # Fetch config from SSM and start agent
 /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
@@ -32,7 +46,7 @@ DB_PASS=$(aws secretsmanager get-secret-value \
 # Handle endpoint with or without port
 DB_HOST=$(echo "$DB_HOST_RAW" | cut -d':' -f1)
 
-if [[ "$DB_HOST_RAW" == ":" ]]; then
+if [[ "$DB_HOST_RAW" == *":"* ]]; then
 DB_PORT=$(echo "$DB_HOST_RAW" | cut -d':' -f2)
 else
 DB_PORT="5432"
@@ -42,7 +56,6 @@ export PGPASSWORD="$DB_PASS"
 
 DB_STATUS="FAILED"
 RECORD_COUNT="N/A"
-ERROR_MSG="No connection established"
 
 echo "Testing PostgreSQL connectivity..."
 

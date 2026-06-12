@@ -42,7 +42,7 @@ resource "aws_cloudwatch_dashboard" "main" {
           region  = var.aws_region
           view    = "timeSeries"
           stacked = false
-          metrics = [["CWAgent", "disk_used_percent", "AutoScalingGroupName", var.asg_name, "path", "/", "fstype", "xfs", { stat = "Average", period = 300 }]]
+          metrics = [["CWAgent", "disk_used_percent", "AutoScalingGroupName", var.asg_name, "path", "/", "fstype", "ext4", { stat = "Average", period = 300 }]]
         }
       },
       {
