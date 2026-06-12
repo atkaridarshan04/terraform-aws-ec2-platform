@@ -6,6 +6,17 @@ set -e
 apt update -y
 apt install -y nginx postgresql-client
 
+# Install CloudWatch agent
+wget -q https://s3.amazonaws.com/amazoncloudwatch-agent/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb -O /tmp/amazon-cloudwatch-agent.deb
+dpkg -i /tmp/amazon-cloudwatch-agent.deb
+
+# Fetch config from SSM and start agent
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+  -a fetch-config \
+  -m ec2 \
+  -s \
+  -c ssm:/cloudwatch-agent/config
+
 # Database configuration
 DB_HOST_RAW="${db_host}"
 DB_NAME="mydb"

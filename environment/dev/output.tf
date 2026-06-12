@@ -40,11 +40,6 @@ output "launch_template_latest_version" {
   value       = module.asg.launch_template_latest_version
 }
 
-output "iam_role_name" {
-  description = "EC2 IAM role name"
-  value       = module.asg.iam_role_name
-}
-
 
 # ---------- ALB -------------
 output "alb_arn" {
@@ -75,8 +70,8 @@ output "app_security_group_id" {
 }
 
 output "db_sg_id" {
-    description = "Postgres DB Security Group ID"
-    value = module.sg.db_sg_id
+  description = "Postgres DB Security Group ID"
+  value       = module.sg.db_sg_id
 }
 
 
@@ -109,6 +104,48 @@ output "db_instance_engine" {
 output "db_instance_engine_version_actual" {
   description = "The running version of the database"
   value       = module.rds.db_instance_engine_version_actual
+}
+
+
+# ---------- IAM ------------
+output "ec2_iam_instance_profile_name" {
+  description = "EC2 Role IAM instance profile name"
+  value       = module.iam.ec2_iam_instance_profile_name
+}
+
+output "ec2_iam_role_name" {
+  description = "EC2 Role IAM role name"
+  value       = module.iam.ec2_iam_role_name
+}
+
+
+# ---------- SSM ------------
+output "ssm_parameter_name" {
+  description = "SSM parameter name for the CloudWatch agent config"
+  value       = module.ssm.ssm_parameter_name
+}
+
+
+# ---------- Logs ------------
+output "log_group_nginx_access_name" {
+  value = module.logs.log_group_nginx_access_name
+  description = "Log group for Nginx Access Logs"
+}
+
+output "log_group_nginx_error_name" {
+  value = module.logs.log_group_nginx_error_name
+  description = "Log group for Nginx Error Logs"
+}
+
+output "log_group_system_name" {
+  value = module.logs.log_group_system_name
+  description = "Log group for system logs"
+}
+
+# ---------- S3 ------------
+output "alb_log_bucket" {
+  value = module.s3.alb_log_bucket_name
+  description = "ALB Log Bucket Name"
 }
 
 

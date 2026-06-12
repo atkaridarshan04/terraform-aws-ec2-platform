@@ -32,3 +32,13 @@ variable "db_host" {
   type        = string
   description = "RDS instance endpoint to inject into user_data as DB_HOST"
 }
+
+variable "ec2_iam_instance_profile_name" {
+  description = "EC2 Role IAM instance profile name"
+  type        = string
+}
+
+variable "ec2_iam_role_name" {
+  description = "EC2 Role IAM role name"
+  type        = string
+}

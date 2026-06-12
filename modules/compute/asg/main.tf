@@ -64,8 +64,9 @@ module "asg" {
   enable_monitoring = true
 
   # IAM role & instance profile
-  create_iam_instance_profile = true # Used to attach the IAM role to an EC2 instance.
-  iam_role_name               = "example-asg"
+  create_iam_instance_profile = false # Will be created by the IAM module.
+  iam_instance_profile_name   = var.ec2_iam_instance_profile_name
+  iam_role_name               = var.ec2_iam_role_name
   iam_role_path               = "/ec2/"
   iam_role_description        = "EC2 IAM role example"
   iam_role_tags = {

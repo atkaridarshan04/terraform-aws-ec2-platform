@@ -12,3 +12,8 @@ variable "public_subnets" {
   type        = list(string)
   description = "The public subnets to attach the ALB to"
 }
+
+variable "alb_log_bucket" {
+  type        = string
+  description = "S3 bucket for ALB logs"
+}

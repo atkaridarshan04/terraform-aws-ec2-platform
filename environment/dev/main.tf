@@ -6,36 +6,62 @@ module "vpc" {
 }
 
 module "sg" {
-  source = "../../modules/networking/sg"
-  vpc_id = module.vpc.vpc_id
+  source    = "../../modules/networking/sg"
+  vpc_id    = module.vpc.vpc_id
   alb_sg_id = module.alb.security_group_id
-  tags   = local.tags
+  tags      = local.tags
 }
 
 module "asg" {
-  source            = "../../modules/compute/asg"
-  private_subnets   = module.vpc.private_subnets
-  ami_id            = local.ami_id
-  instance_type     = "t3.medium"
-  sg_id             = module.sg.app_sg_id
-  alb_target_groups = module.alb.target_groups
-  db_host           = module.rds.db_instance_endpoint
-  
-  tags              = local.tags
+  source                        = "../../modules/compute/asg"
+  private_subnets               = module.vpc.private_subnets
+  ami_id                        = local.ami_id
+  instance_type                 = "t3.medium"
+  sg_id                         = module.sg.app_sg_id
+  alb_target_groups             = module.alb.target_groups
+  db_host                       = module.rds.db_instance_endpoint
+  ec2_iam_role_name             = module.iam.ec2_iam_role_name
+  ec2_iam_instance_profile_name = module.iam.ec2_iam_instance_profile_arn
+
+  tags = local.tags
 }
 
 module "alb" {
   source         = "../../modules/compute/alb"
   vpc_id         = module.vpc.vpc_id
   public_subnets = module.vpc.public_subnets
+  alb_log_bucket = local.alb_log_bucket
   tags           = local.tags
+
+  depends_on = [module.s3]
 }
 
 module "rds" {
-    source = "../../modules/database/rds"
-    db_sg_id = module.sg.db_sg_id
-    database_subnet_group = module.vpc.database_subnet_group
-    tags   = local.tags
+  source                = "../../modules/database/rds"
+  db_sg_id              = module.sg.db_sg_id
+  database_subnet_group = module.vpc.database_subnet_group
+  tags                  = local.tags
+}
+
+module "iam" {
+  source = "../../modules/security/iam"
+  tags   = local.tags
+}
+
+module "ssm" {
+  source = "../../modules/security/ssm"
+  tags   = local.tags
+}
+
+module "logs" {
+  source = "../../modules/observability/logs"
+  tags   = local.tags
+}
+
+module "s3" {
+  source         = "../../modules/storage/s3"
+  alb_log_bucket = local.alb_log_bucket
+  tags           = local.tags
 }
 
 # ------------------

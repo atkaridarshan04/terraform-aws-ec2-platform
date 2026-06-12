@@ -31,9 +31,9 @@ module "alb" {
     }
   }
 
-  # access_logs = {
-  #   bucket = "my-alb-logs"
-  # }
+  access_logs = {
+    bucket = var.alb_log_bucket
+  }
 
   listeners = {
 
