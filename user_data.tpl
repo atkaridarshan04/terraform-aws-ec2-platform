@@ -1,0 +1,153 @@
+#!/bin/bash
+
+set -e
+
+# Update packages
+apt update -y
+apt install -y nginx postgresql-client
+
+# Database configuration
+DB_HOST_RAW="${db_host}"
+DB_NAME="mydb"
+DB_USER="myuser"
+DB_PASS="password123"
+
+# Handle endpoint with or without port
+DB_HOST=$(echo "$DB_HOST_RAW" | cut -d':' -f1)
+
+if [[ "$DB_HOST_RAW" == ":" ]]; then
+DB_PORT=$(echo "$DB_HOST_RAW" | cut -d':' -f2)
+else
+DB_PORT="5432"
+fi
+
+export PGPASSWORD="$DB_PASS"
+
+DB_STATUS="FAILED"
+RECORD_COUNT="N/A"
+ERROR_MSG="No connection established"
+
+echo "Testing PostgreSQL connectivity..."
+
+# Retry for up to 5 minutes
+for i in {1..20}; do
+
+    if psql \
+        -h "$DB_HOST" \
+        -p "$DB_PORT" \
+        -U "$DB_USER" \
+        -d "$DB_NAME" \
+        -c "SELECT 1;" \
+        > /tmp/db_test.log 2>&1; then
+
+        DB_STATUS="SUCCESS"
+
+        # Create table and ensure schema is up to date
+        psql \
+            -h "$DB_HOST" \
+            -p "$DB_PORT" \
+            -U "$DB_USER" \
+            -d "$DB_NAME" \
+            -c "
+            CREATE TABLE IF NOT EXISTS health_check (
+                id SERIAL PRIMARY KEY,
+                server_name VARCHAR(100) UNIQUE,
+                created_at TIMESTAMP DEFAULT NOW(),
+                last_seen TIMESTAMP DEFAULT NOW()
+            );
+            ALTER TABLE health_check ADD COLUMN IF NOT EXISTS last_seen TIMESTAMP DEFAULT NOW();
+            "
+
+        # Insert or update current server
+        psql \
+            -h "$DB_HOST" \
+            -p "$DB_PORT" \
+            -U "$DB_USER" \
+            -d "$DB_NAME" \
+            -c "
+            INSERT INTO health_check (server_name)
+            VALUES ('$(hostname)')
+            ON CONFLICT (server_name)
+            DO UPDATE SET last_seen = NOW();
+            "
+
+        # Count servers
+        RECORD_COUNT=$(
+            psql \
+                -h "$DB_HOST" \
+                -p "$DB_PORT" \
+                -U "$DB_USER" \
+                -d "$DB_NAME" \
+                -t \
+                -c "SELECT COUNT(*) FROM health_check;" | xargs
+        )
+
+        break
+    fi
+
+    echo "Attempt $i failed. Retrying..."
+    sleep 15
+
+done
+
+# Create web page
+cat >/var/www/html/index.html <<HTML
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AWS ASG + RDS Demo</title>
+    <meta http-equiv="refresh" content="30">
+</head>
+<body style="font-family: Arial; margin: 40px;">
+    <h1>Hello World!</h1>
+
+    <h2>Database Connection Test</h2>
+
+    <p><strong>DB Host:</strong> $DB_HOST</p>
+    <p><strong>DB Status:</strong> $DB_STATUS</p>
+    <p><strong>Active Servers:</strong> $RECORD_COUNT</p>
+
+    <hr>
+
+    <h2>Instance Information</h2>
+
+    <p><strong>Hostname:</strong> $(hostname)</p>
+    <p><strong>Private IP:</strong> $(hostname -I | awk '{print $1}')</p>
+    <p><strong>Time:</strong> $(date)</p>
+
+    <hr>
+
+    <h2>Database Details</h2>
+
+    <p><strong>Database:</strong> $DB_NAME</p>
+    <p><strong>User:</strong> $DB_USER</p>
+    <p><strong>Port:</strong> $DB_PORT</p>
+</body>
+</html>
+HTML
+
+# Configure nginx
+cat >/etc/nginx/sites-available/default <<NGINX
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+
+    root /var/www/html;
+    index index.html;
+
+    location / {
+        try_files \$uri \$uri/ =404;
+    }
+
+    location /health {
+        access_log off;
+        return 200 'OK';
+        add_header Content-Type text/plain;
+    }
+}
+NGINX
+
+systemctl enable nginx
+systemctl restart nginx
+
+echo "Bootstrap completed successfully"

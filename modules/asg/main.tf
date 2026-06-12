@@ -60,7 +60,7 @@ module "asg" {
   user_data         = base64encode(templatefile("${path.module}/../../user_data.tpl", {
     db_host = var.db_host
   }))
-  ebs_optimized     = var.tags.Environment == "dev" ? false : true
+  ebs_optimized     = true
   enable_monitoring = true
 
   # IAM role & instance profile
