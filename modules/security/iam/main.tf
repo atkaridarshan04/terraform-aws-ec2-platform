@@ -22,3 +22,18 @@ module "ec2_iam_role" {
 
   tags = var.tags
 }
+
+# Scoped inline policy — allows EC2 to fetch only the DB password secret
+resource "aws_iam_role_policy" "read_db_secret" {
+  name = "read-db-secret"
+  role = module.ec2_iam_role.name
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "secretsmanager:GetSecretValue"
+      Resource = var.db_secret_arn
+    }]
+  })
+}

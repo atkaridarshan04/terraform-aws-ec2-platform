@@ -21,7 +21,13 @@ dpkg -i /tmp/amazon-cloudwatch-agent.deb
 DB_HOST_RAW="${db_host}"
 DB_NAME="mydb"
 DB_USER="myuser"
-DB_PASS="password123"
+
+# Fetch password from Secrets Manager at boot time (never stored in launch template)
+DB_PASS=$(aws secretsmanager get-secret-value \
+  --secret-id "${db_secret_name}" \
+  --region "${aws_region}" \
+  --query SecretString \
+  --output text)
 
 # Handle endpoint with or without port
 DB_HOST=$(echo "$DB_HOST_RAW" | cut -d':' -f1)

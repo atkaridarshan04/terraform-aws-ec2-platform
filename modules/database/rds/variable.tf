@@ -12,3 +12,9 @@ variable "database_subnet_group" {
     description = "Database Subnet Group"
     type = string
 }
+
+variable "db_password" {
+  description = "RDS master password (sourced from Secrets Manager)"
+  type        = string
+  sensitive   = true
+}

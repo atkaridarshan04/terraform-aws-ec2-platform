@@ -33,6 +33,16 @@ variable "db_host" {
   description = "RDS instance endpoint to inject into user_data as DB_HOST"
 }
 
+variable "db_secret_name" {
+  type        = string
+  description = "Secrets Manager secret name for the DB password"
+}
+
+variable "aws_region" {
+  type        = string
+  description = "AWS region, passed to user_data for Secrets Manager API call"
+}
+
 variable "ec2_iam_instance_profile_name" {
   description = "EC2 Role IAM instance profile name"
   type        = string

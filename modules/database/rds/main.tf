@@ -20,8 +20,8 @@ module "db" {
   username = "myuser"
   
   manage_master_user_password = false
-  password_wo = "password123"
-  password_wo_version = 1
+  password_wo                 = var.db_password
+  password_wo_version         = 1
   port     = 5432
 
   multi_az               = var.tags.Environment == "dev" ? false : true

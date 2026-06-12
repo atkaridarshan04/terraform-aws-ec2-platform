@@ -55,10 +55,12 @@ module "asg" {
   launch_template_description = "Launch template example"
   update_default_version      = true
 
-  image_id          = var.ami_id
-  instance_type     = var.tags.Environment == "dev" ? "t3.micro" : var.instance_type
-  user_data         = base64encode(templatefile("${path.module}/../../../user_data.tpl", {
-    db_host = var.db_host
+  image_id      = var.ami_id
+  instance_type = var.tags.Environment == "dev" ? "t3.micro" : var.instance_type
+  user_data = base64encode(templatefile("${path.module}/../../../user_data.tpl", {
+    db_host        = var.db_host
+    db_secret_name = var.db_secret_name
+    aws_region     = var.aws_region
   }))
   ebs_optimized     = true
   enable_monitoring = true
@@ -166,6 +168,22 @@ module "asg" {
       tags          = { WhatAmI = "Volume" }
     },
   ]
+
+  # Target tracking — ASG automatically scales out/in to keep average CPU at 60%.
+  # AWS creates and manages the underlying CloudWatch alarms internally.
+  # Works alongside the alarm_cpu_high alarm: scaling policy acts, alarm notifies.
+  scaling_policies = {
+    cpu-target-tracking = {
+      policy_type = "TargetTrackingScaling"
+      target_tracking_configuration = {
+        predefined_metric_specification = {
+          predefined_metric_type = "ASGAverageCPUUtilization"
+        }
+        target_value     = 60.0
+        disable_scale_in = false # allow scale-in when CPU drops
+      }
+    }
+  }
 
   tags = var.tags
 }
