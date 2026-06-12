@@ -57,7 +57,7 @@ module "asg" {
 
   image_id          = var.ami_id
   instance_type     = var.tags.Environment == "dev" ? "t3.micro" : var.instance_type
-  user_data         = base64encode(templatefile("${path.module}/../../user_data.tpl", {
+  user_data         = base64encode(templatefile("${path.module}/../../../user_data.tpl", {
     db_host = var.db_host
   }))
   ebs_optimized     = true

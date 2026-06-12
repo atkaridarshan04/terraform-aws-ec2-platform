@@ -15,6 +15,9 @@ Internet
    │
    ▼
 [RDS PostgreSQL] (database subnets, multi-AZ)
+   │
+   ▼
+[CloudWatch] (metrics, logs, alarms, dashboard)
 ```
 
 **Region:** `ap-south-1`
@@ -23,29 +26,34 @@ Internet
 
 | Module | Description |
 |--------|-------------|
-| `vpc` | VPC with public, private, and database subnet tiers across multiple AZs |
-| `sg` | Security groups for ALB, app instances, and RDS |
-| `alb` | Application Load Balancer with target groups and health check (`/health`) |
-| `asg` | Launch template + Auto Scaling Group; EC2 instances bootstrapped via `user_data.tpl` |
-| `rds` | PostgreSQL RDS instance in database subnets |
+| `networking/vpc` | VPC with public, private, and database subnet tiers across multiple AZs |
+| `networking/sg` | Security groups for ALB, app instances, and RDS |
+| `compute/alb` | Application Load Balancer with target groups and health check (`/health`) |
+| `compute/asg` | Launch template + Auto Scaling Group; EC2 instances bootstrapped via `user_data.tpl` |
+| `database/rds` | PostgreSQL RDS instance in database subnets |
+| `observability` | CloudWatch agent config (SSM), log groups, alarms, and dashboard |
 
 ## Project Structure
 
 ```
 ha-rds-deployment/
-├── bootstrap/          # One-time setup: creates S3 bucket for Terraform state
+├── bootstrap/                  # One-time setup: creates S3 bucket for Terraform state
 ├── environment/
-│   ├── dev/            # Dev environment root module
-│   └── prod/           # Prod environment root module
+│   ├── dev/                    # Dev environment root module
+│   └── prod/                   # Prod environment root module
 ├── modules/
-│   ├── vpc/
-│   ├── sg/
-│   ├── alb/
-│   ├── asg/
-│   ├── rds/
-│   └── ec2/            # Standalone EC2 module (currently unused)
-├── assets/             # Screenshots
-└── user_data.tpl       # EC2 bootstrap script (Terraform template)
+│   ├── networking/
+│   │   ├── vpc/
+│   │   └── sg/
+│   ├── compute/
+│   │   ├── alb/
+│   │   ├── asg/
+│   │   └── ec2/                # Standalone EC2 module (currently unused)
+│   ├── database/
+│   │   └── rds/
+│   └── observability/          # CloudWatch agent, log groups, alarms, dashboard
+├── assets/                     # Screenshots
+└── user_data.tpl               # EC2 bootstrap script (Terraform template)
 ```
 
 ## Bootstrap (First-Time Setup)
@@ -82,12 +90,26 @@ terraform apply
 
 Each EC2 instance runs a bootstrap script on first launch that:
 
-1. Installs `nginx` and `postgresql-client`
-2. Waits up to 5 minutes for RDS to be reachable (retries every 15s)
-3. Creates a `health_check` table and upserts the instance hostname
-4. Serves an HTML status page at port 80 showing DB connection status, server hostname, private IP, and active server count
+1. Installs `nginx`, `postgresql-client`, and the CloudWatch agent
+2. Fetches the CloudWatch agent config from SSM Parameter Store
+3. Waits up to 5 minutes for RDS to be reachable (retries every 15s)
+4. Creates a `health_check` table and upserts the instance hostname
+5. Serves an HTML status page at port 80 showing DB connection status, server hostname, private IP, and active server count
 
 The `${db_host}` placeholder is injected by Terraform at deploy time.
+
+## Observability
+
+The `observability` module sets up full CloudWatch monitoring for the stack:
+
+| Resource | Description |
+|----------|-------------|
+| SSM Parameter | CloudWatch agent config (memory, disk, swap metrics) |
+| Log Groups | `/aws/ec2/nginx/access`, `/aws/ec2/nginx/error`, `/aws/ec2/system` |
+| Alarms | CPU, memory, disk, unhealthy host count, RDS connections |
+| Dashboard | Single-pane view of ASG + RDS metrics |
+
+EC2 instances push OS-level metrics (memory, disk) via the CloudWatch agent. Hypervisor-level metrics (CPU, network, disk I/O) flow automatically via `enable_monitoring = true` in the launch template.
 
 ## Screenshots
 
@@ -98,5 +120,5 @@ The `${db_host}` placeholder is injected by Terraform at deploy time.
 ## Requirements
 
 - Terraform >= 1.0
-- AWS credentials configured (`~~ /.aws/credentials` or environment variables)
+- AWS credentials configured (`~/.aws/credentials` or environment variables)
 - S3 bucket for remote state (created by `bootstrap/`)

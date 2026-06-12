@@ -1,19 +1,19 @@
 module "vpc" {
-  source   = "../../modules/vpc"
+  source   = "../../modules/networking/vpc"
   vpc_cidr = local.vpc_cidr
   azs      = local.azs
   tags     = local.tags
 }
 
 module "sg" {
-  source = "../../modules/sg"
+  source = "../../modules/networking/sg"
   vpc_id = module.vpc.vpc_id
   alb_sg_id = module.alb.security_group_id
   tags   = local.tags
 }
 
 module "asg" {
-  source            = "../../modules/asg"
+  source            = "../../modules/compute/asg"
   private_subnets   = module.vpc.private_subnets
   ami_id            = local.ami_id
   instance_type     = "t3.medium"
@@ -25,14 +25,14 @@ module "asg" {
 }
 
 module "alb" {
-  source         = "../../modules/alb"
+  source         = "../../modules/compute/alb"
   vpc_id         = module.vpc.vpc_id
   public_subnets = module.vpc.public_subnets
   tags           = local.tags
 }
 
 module "rds" {
-    source = "../../modules/rds"
+    source = "../../modules/database/rds"
     db_sg_id = module.sg.db_sg_id
     database_subnet_group = module.vpc.database_subnet_group
     tags   = local.tags
@@ -49,7 +49,7 @@ module "rds" {
 # }
 
 # module "ec2" {
-#   source            = "../../modules/ec2"
+#   source            = "../../modules/compute/ec2"
 #   ami_id            = local.ami_id
 #   instance_type     = local.instance_type
 #   key_name          = aws_key_pair.deployer.key_name
