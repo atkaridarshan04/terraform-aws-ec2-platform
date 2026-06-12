@@ -33,11 +33,22 @@ module "ssm" {
   tags   = local.tags
 }
 
+module "waf" {
+  source              = "../../modules/security/waf"
+  name                = "${local.tags.Project}-${local.tags.Environment}"
+  alb_arn             = module.alb.alb_arn
+  waf_log_bucket_arn  = module.s3.waf_log_bucket_arn
+  tags                = local.tags
+
+  depends_on = [module.alb, module.s3]
+}
+
 # ── Storage ─────────────────────────────────────────────────────────────────
 
 module "s3" {
   source         = "../../modules/storage/s3"
   alb_log_bucket = local.alb_log_bucket
+  waf_log_bucket = local.waf_log_bucket
   tags           = local.tags
 }
 
@@ -93,8 +104,17 @@ module "alarms" {
   alb_arn_suffix         = module.alb.alb_arn_suffix
   tg_arn_suffix          = module.alb.target_groups["app"].arn_suffix
   db_instance_identifier = "postgres-db"
+  sns_topic_arn          = module.sns.critical_alerts_topic_arn
 
   tags = local.tags
+
+  depends_on = [module.sns]
+}
+
+module "sns" {
+    source = "../../modules/observability/notifications"
+    alert_email_addresses = local.email_addresses
+    tags = local.tags
 }
 
 module "dashboard" {

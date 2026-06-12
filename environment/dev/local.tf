@@ -6,6 +6,9 @@ locals {
   azs           = ["ap-south-1a", "ap-south-1b"]
 
   alb_log_bucket = "my-alb-access-logs-dev-ap-south-1"
+  waf_log_bucket = "aws-waf-logs-high-availability-infra-dev"
+
+  email_addresses = ["atkaridarshan04@gmail.com", "darshan.atkari23@vit.edu"]
 
   tags = {
     Environment = "dev"

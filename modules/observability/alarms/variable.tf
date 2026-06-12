@@ -1,3 +1,8 @@
+variable "sns_topic_arn" {
+  description = "SNS topic ARN for alarm notifications"
+  type        = string
+}
+
 variable "tags" {
   description = "Tags to apply to all resources"
   type        = map(string)

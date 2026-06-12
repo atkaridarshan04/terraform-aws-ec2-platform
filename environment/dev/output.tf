@@ -231,3 +231,20 @@ output "dashboard_arn" {
   description = "ARN of the CloudWatch dashboard"
   value       = module.dashboard.dashboard_arn
 }
+
+# ---------- WAF ----------
+output "waf_web_acl_arn" {
+  description = "ARN of the WAF Web ACL protecting the ALB"
+  value       = module.waf.web_acl_arn
+}
+
+# ---------- SNS ----------
+output "sns_critical_alerts_topic_arn" {
+  description = "ARN of the SNS topic for critical infrastructure alerts"
+  value       = module.sns.critical_alerts_topic_arn
+}
+
+output "sns_critical_alerts_topic_name" {
+  description = "Name of the SNS topic for critical infrastructure alerts"
+  value       = module.sns.critical_alerts_topic_name
+}

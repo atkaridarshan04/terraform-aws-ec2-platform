@@ -19,6 +19,9 @@ module "alarm_cpu_high" {
     AutoScalingGroupName = var.asg_name
   }
 
+  alarm_actions = [var.sns_topic_arn]
+  ok_actions    = [var.sns_topic_arn]
+
   tags = var.tags
 }
 
@@ -40,6 +43,9 @@ module "alarm_mem_high" {
   dimensions = {
     AutoScalingGroupName = var.asg_name
   }
+
+  alarm_actions = [var.sns_topic_arn]
+  ok_actions    = [var.sns_topic_arn]
 
   tags = var.tags
 }
@@ -64,6 +70,9 @@ module "alarm_disk_high" {
     path                 = "/"
     fstype               = "xfs"
   }
+
+  alarm_actions = [var.sns_topic_arn]
+  ok_actions    = [var.sns_topic_arn]
 
   tags = var.tags
 }
@@ -90,6 +99,9 @@ module "alarm_unhealthy_hosts" {
     TargetGroup  = var.tg_arn_suffix
   }
 
+  alarm_actions = [var.sns_topic_arn]
+  ok_actions    = [var.sns_topic_arn]
+
   tags = var.tags
 }
 
@@ -111,6 +123,9 @@ module "alarm_alb_5xx" {
   dimensions = {
     LoadBalancer = var.alb_arn_suffix
   }
+
+  alarm_actions = [var.sns_topic_arn]
+  ok_actions    = [var.sns_topic_arn]
 
   tags = var.tags
 }
@@ -136,6 +151,9 @@ module "alarm_rds_connections_high" {
     DBInstanceIdentifier = var.db_instance_identifier
   }
 
+  alarm_actions = [var.sns_topic_arn]
+  ok_actions    = [var.sns_topic_arn]
+
   tags = var.tags
 }
 
@@ -158,6 +176,9 @@ module "alarm_rds_cpu_high" {
     DBInstanceIdentifier = var.db_instance_identifier
   }
 
+  alarm_actions = [var.sns_topic_arn]
+  ok_actions    = [var.sns_topic_arn]
+
   tags = var.tags
 }
 
@@ -179,6 +200,9 @@ module "alarm_rds_free_storage_low" {
   dimensions = {
     DBInstanceIdentifier = var.db_instance_identifier
   }
+
+  alarm_actions = [var.sns_topic_arn]
+  ok_actions    = [var.sns_topic_arn]
 
   tags = var.tags
 }
