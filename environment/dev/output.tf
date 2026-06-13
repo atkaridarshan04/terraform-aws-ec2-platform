@@ -57,6 +57,11 @@ output "alb_dns_name" {
   value       = module.alb.alb_dns_name
 }
 
+output "alb_sg_id" {
+    description = "Security group ID of ALB"
+    value = module.alb.security_group_id
+}
+
 # output "target_groups" {
 #   description = "Map of target groups created and their attributes"
 #   value       = module.alb.target_groups
@@ -66,7 +71,7 @@ output "alb_dns_name" {
 # ---------- SG -------------
 output "app_security_group_id" {
   description = "ID of the security group"
-  value       = module.alb.security_group_id
+  value       = module.sg.app_sg_id
 }
 
 output "db_sg_id" {
@@ -178,16 +183,16 @@ output "id" {
 }
 
 # Mount Target(s)
-output "mount_targets" {
-  description = "Map of mount targets created and their attributes"
-  value       = module.efs.mount_targets
-}
+# output "mount_targets" {
+#   description = "Map of mount targets created and their attributes"
+#   value       = module.efs.mount_targets
+# }
 
 # Access Point(s)
-output "access_points" {
-  description = "Map of access points created and their attributes"
-  value       = module.efs.access_points
-}
+# output "access_points" {
+#   description = "Map of access points created and their attributes"
+#   value       = module.efs.access_points
+# }
 
 
 # ---------- Alarms ----------
@@ -229,6 +234,26 @@ output "alarm_rds_cpu_high_arn" {
 output "alarm_rds_free_storage_low_arn" {
   description = "ARN of RDS free storage low alarm"
   value       = module.alarms.alarm_rds_free_storage_low_arn
+}
+
+output "alarm_dynamodb_read_throttles_arn" {
+  description = "ARN of DynamoDB read throttles alarm"
+  value       = module.alarms.alarm_dynamodb_read_throttles_arn
+}
+
+output "alarm_dynamodb_write_throttles_arn" {
+  description = "ARN of DynamoDB write throttles alarm"
+  value       = module.alarms.alarm_dynamodb_write_throttles_arn
+}
+
+output "alarm_dynamodb_user_errors_arn" {
+  description = "ARN of DynamoDB user errors alarm"
+  value       = module.alarms.alarm_dynamodb_user_errors_arn
+}
+
+output "alarm_dynamodb_system_errors_arn" {
+  description = "ARN of DynamoDB system errors alarm"
+  value       = module.alarms.alarm_dynamodb_system_errors_arn
 }
 
 # ---------- Dashboard ----------

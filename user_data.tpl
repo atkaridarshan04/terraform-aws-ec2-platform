@@ -47,7 +47,7 @@ if mount -t nfs4 \
     /mnt/efs 2>/tmp/efs_mount.log; then
 
   EFS_STATUS="SUCCESS"
-  mkdir -p /mnt/efs/infra-demo/shared
+  mkdir -p /mnt/efs/infra-demo/shared || true # ignore errors if directory already exists
 
   cat > /mnt/efs/infra-demo/shared/$(hostname).txt <<EOF
 Hostname:    $(hostname)
@@ -55,7 +55,7 @@ Instance ID: $INSTANCE_ID
 Timestamp:   $(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOF
 
-  EFS_FILE_COUNT=$(find /mnt/efs/infra-demo/shared -type f | wc -l)
+  EFS_FILE_COUNT=$(find /mnt/efs/infra-demo/shared -type f | wc -l) || true # ignore errors if no files found
 else
   echo "EFS mount failed — see /tmp/efs_mount.log"
 fi

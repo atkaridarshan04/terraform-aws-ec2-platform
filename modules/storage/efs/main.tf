@@ -6,6 +6,13 @@ module "efs" {
   creation_token = "my-efs-token"
   encrypted      = true
 
+  # Disable the default restrictive resource policy — the module otherwise attaches a policy
+  # that denies all actions where aws:SecureTransport=false, blocking plain NFS4 mounts.
+  # Access is already controlled by the efs-sg (NFS/2049 from app-sg only), so the
+  # filesystem-level policy is redundant in this VPC-internal setup.
+  attach_policy            = false
+  deny_nonsecure_transport = false
+
   lifecycle_policy = {
     transition_to_ia                    = "AFTER_30_DAYS"
     transition_to_primary_storage_class = "AFTER_1_ACCESS"

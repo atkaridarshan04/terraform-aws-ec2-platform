@@ -37,3 +37,24 @@ output "alarm_rds_free_storage_low_arn" {
   description = "ARN of the RDS low free storage alarm"
   value       = module.alarm_rds_free_storage_low.cloudwatch_metric_alarm_arn
 }
+
+
+output "alarm_dynamodb_read_throttles_arn" {
+  description = "ARN of the DynamoDB read throttles alarm"
+  value       = module.alarm_dynamodb_read_throttles.cloudwatch_metric_alarm_arn
+}
+
+output "alarm_dynamodb_write_throttles_arn" {
+  description = "ARN of the DynamoDB write throttles alarm"
+  value       = module.alarm_dynamodb_write_throttles.cloudwatch_metric_alarm_arn
+}
+
+output "alarm_dynamodb_user_errors_arn" {
+  description = "ARN of the DynamoDB user errors alarm"
+  value       = module.alarm_dynamodb_user_errors.cloudwatch_metric_alarm_arn
+}
+
+output "alarm_dynamodb_system_errors_arn" {
+  description = "ARN of the DynamoDB system errors alarm"
+  value       = module.alarm_dynamodb_system_errors.cloudwatch_metric_alarm_arn
+}
