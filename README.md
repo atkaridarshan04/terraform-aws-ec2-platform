@@ -1,6 +1,6 @@
-# AWS High-Availability Web Stack with RDS, WAF & Full Observability
+# AWS High-Availability Web Stack with RDS, DynamoDB, EFS, WAF & Full Observability
 
-A Terraform project that deploys a highly available web application stack on AWS with an Auto Scaling Group (ASG), Application Load Balancer (ALB), a managed PostgreSQL RDS instance, WAF, and full observability.
+A Terraform project that deploys a highly available web application stack on AWS with an Auto Scaling Group (ASG), Application Load Balancer (ALB), PostgreSQL RDS, DynamoDB, EFS shared storage, WAF, and full observability.
 
 ## Architecture
 
@@ -15,9 +15,9 @@ Internet
    │
    ▼
 [ASG – EC2 instances] (private subnets, nginx + psql client)
-   │
-   ▼
-[RDS PostgreSQL] (database subnets, multi-AZ)
+   ├──► [RDS PostgreSQL]  (database subnets, multi-AZ)
+   ├──► [DynamoDB]        (managed NoSQL, PAY_PER_REQUEST)
+   └──► [EFS]             (shared filesystem, mounted at /mnt/efs, multi-AZ)
    │
    ▼
 [CloudWatch] (metrics, logs, alarms, dashboard)
@@ -33,19 +33,21 @@ Internet
 | Module | Description |
 |--------|-------------|
 | `networking/vpc` | VPC with public, private, and database subnet tiers across 2 AZs |
-| `networking/sg` | Security groups for ALB, app instances, and RDS |
+| `networking/sg` | Security groups for ALB, app instances, RDS, and EFS |
 | `compute/alb` | Application Load Balancer with target groups and health check (`/health`) |
 | `compute/asg` | Launch template + Auto Scaling Group; EC2 instances bootstrapped via `user_data.tpl` |
 | `database/rds` | PostgreSQL 17 RDS instance in database subnets |
+| `database/dynamodb` | DynamoDB table (PAY_PER_REQUEST) with `user_id` hash key |
 | `security/waf` | WAFv2 Web ACL (rate limiting, CommonRuleSet, KnownBadInputs, SQLi) attached to ALB |
-| `security/iam` | EC2 IAM role with SSM, CloudWatch agent, and Secrets Manager permissions |
+| `security/iam` | EC2 IAM role with SSM, CloudWatch agent, Secrets Manager, DynamoDB, and EFS permissions |
 | `security/secretsmanager` | RDS password stored in Secrets Manager; fetched at boot, never in user_data |
 | `security/ssm` | CloudWatch agent config stored in SSM Parameter Store |
 | `storage/s3` | S3 buckets for ALB access logs and WAF logs |
+| `storage/efs` | EFS filesystem with mount targets per AZ and `infra-demo` access point |
 | `observability/logs` | CloudWatch log groups for nginx access, nginx error, and system logs |
-| `observability/alarms` | CloudWatch alarms for EC2, ALB, and RDS — all wired to SNS |
+| `observability/alarms` | CloudWatch alarms for EC2, ALB, RDS, and DynamoDB — all wired to SNS |
 | `observability/notifications` | SNS topic with CloudWatch publish policy + email subscriptions |
-| `observability/dashboard` | Single-pane CloudWatch dashboard (9 widgets across EC2, ALB, RDS) |
+| `observability/dashboard` | Single-pane CloudWatch dashboard (14 widgets across EC2, ALB, RDS, DynamoDB) |
 
 ## Project Structure
 
@@ -64,14 +66,16 @@ ha-rds-deployment/
 │   │   ├── asg/
 │   │   └── ec2/                # Standalone EC2 module (currently unused)
 │   ├── database/
-│   │   └── rds/
+│   │   ├── rds/
+│   │   └── dynamodb/
 │   ├── security/
 │   │   ├── waf/
 │   │   ├── iam/
 │   │   ├── secretsmanager/
 │   │   └── ssm/
 │   ├── storage/
-│   │   └── s3/
+│   │   ├── s3/
+│   │   └── efs/
 │   └── observability/
 │       ├── logs/
 │       ├── alarms/
@@ -121,13 +125,15 @@ After apply, confirm the SNS email subscriptions — both addresses in `local.em
 
 Each EC2 instance runs a bootstrap script on first launch that:
 
-1. Installs `nginx`, `postgresql-client`, `curl`, `unzip`, and AWS CLI v2
+1. Installs `nginx`, `postgresql-client`, `nfs-common`, `curl`, `unzip`, and AWS CLI v2
 2. Adds the `cwagent` user to the `adm` group (required to read nginx + syslog files)
 3. Fetches the CloudWatch agent config from SSM and starts the agent
-4. Fetches the DB password from Secrets Manager at boot time (never stored in the launch template)
-5. Waits up to 5 minutes for RDS to be reachable (retries every 15s)
-6. Creates a `health_check` table and upserts the instance hostname
-7. Serves an HTML status page at port 80 showing DB connection status, hostname, private IP, and active server count
+4. Fetches IMDSv2 instance identity (used by EFS, DynamoDB, and the status page)
+5. Mounts EFS at `/mnt/efs` and writes a per-instance health file to `/mnt/efs/infra-demo/shared/`
+6. Fetches the DB password from Secrets Manager at boot time (never stored in the launch template)
+7. Waits up to 5 minutes for RDS to be reachable (retries every 15s); creates `health_check` table and upserts the instance hostname
+8. Writes a health-check item to DynamoDB (`hc-{hostname}` key)
+9. Serves an HTML status page at port 80 showing EFS, RDS, and DynamoDB connection status, hostname, private IP, and active server/item counts
 
 ## Security
 
@@ -137,8 +143,9 @@ Each EC2 instance runs a bootstrap script on first launch that:
 | WAF logs | All requests logged to S3 (`aws-waf-logs-*`); `authorization` and `cookie` headers redacted |
 | Secrets | RDS password in Secrets Manager; EC2 role scoped to that specific secret ARN only |
 | IMDSv2 | Enforced on all instances (`http_tokens = required`, hop limit = 1) |
-| Encryption | EBS volumes encrypted; WAF log bucket encrypted at rest (AES256) |
+| Encryption | EBS volumes encrypted; EFS encrypted at rest; WAF log bucket encrypted (AES256) |
 | SSM | No SSH required; Session Manager enabled via `AmazonSSMManagedInstanceCore` |
+| IAM | Least-privilege inline policies: scoped to specific secret ARN, DynamoDB table ARN, and EFS ARN |
 
 ## Observability
 
@@ -146,11 +153,11 @@ Each EC2 instance runs a bootstrap script on first launch that:
 |----------|--------|
 | CloudWatch agent | Memory, disk (ext4), swap, CPU iowait, network, processes |
 | Log groups | `/aws/ec2/nginx/access` (30d), `/aws/ec2/nginx/error` (90d), `/aws/ec2/system` (90d) |
-| Alarms | 8 alarms across EC2/ASG, ALB, RDS — all send to SNS on ALARM and OK |
+| Alarms | 12 alarms across EC2/ASG, ALB, RDS, and DynamoDB — all send to SNS on ALARM and OK |
 | SNS | `dev-critical-alerts` topic; email subscriptions require manual confirmation |
-| Dashboard | `ha-rds-deployment` — 9 widgets: EC2 CPU/memory/disk, ALB requests/hosts/latency, RDS CPU/connections/storage |
+| Dashboard | `ha-rds-deployment` — 14 widgets: EC2 CPU/memory/disk, ALB requests/hosts/latency, RDS CPU/connections/storage, DynamoDB throttles/latency/errors |
 
-See `docs/` for detailed documentation on each observability component.
+See `docs/` for detailed documentation on each component.
 
 ## Instance Validation
 
@@ -199,7 +206,7 @@ aws ssm get-command-invocation \
   --output text
 ```
 
-`test.sh` validates: AWS CLI, IMDSv2, Secrets Manager access, RDS connectivity, nginx, CloudWatch agent, SSM agent, and log shipping (cwagent `adm` group, log file existence, agent config, nginx access log).
+`test.sh` validates: AWS CLI, IMDSv2, Secrets Manager access, EFS mount + read/write, RDS connectivity, DynamoDB PutItem, nginx, CloudWatch agent, SSM agent, and log shipping.
 
 ## Screenshots
 
