@@ -62,6 +62,7 @@ module "asg" {
     db_secret_name      = var.db_secret_name
     aws_region          = var.aws_region
     dynamodb_table_name = var.dynamodb_table_name
+    efs_id              = var.efs_id
   }))
   ebs_optimized     = true
   enable_monitoring = true

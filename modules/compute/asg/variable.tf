@@ -57,3 +57,8 @@ variable "dynamodb_table_name" {
   type        = string
   description = "DynamoDB table name, passed to user_data for connection test"
 }
+
+variable "efs_id" {
+  description = "The ID that identifies the file system (e.g., `fs-ccfc0d65`)"
+  type        = string
+}

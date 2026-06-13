@@ -53,6 +53,14 @@ module "s3" {
   tags           = local.tags
 }
 
+module "efs" {
+  source          = "../../modules/storage/efs"
+  azs             = local.azs
+  private_subnets = module.vpc.private_subnets
+  efs_sg_id       = module.sg.efs_sg_id
+  tags            = local.tags
+}
+
 # ── Compute ─────────────────────────────────────────────────────────────────
 
 module "alb" {
@@ -78,6 +86,7 @@ module "asg" {
   dynamodb_table_name           = local.dynamodb_table_name
   ec2_iam_role_name             = module.iam.ec2_iam_role_name
   ec2_iam_instance_profile_name = module.iam.ec2_iam_instance_profile_name
+  efs_id                        = module.efs.id
 
   tags = local.tags
 }

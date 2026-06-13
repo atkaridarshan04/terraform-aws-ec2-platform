@@ -1,5 +1,6 @@
 module "app_sg" {
-  source = "terraform-aws-modules/security-group/aws"
+  source  = "terraform-aws-modules/security-group/aws"
+  version = "6.0.0"
 
   name        = "app-sg"
   description = "Example security group"
@@ -14,11 +15,11 @@ module "app_sg" {
     # }
 
     http = {
-      from_port   = 80
-      to_port     = 80
-      ip_protocol = "tcp"
-      referenced_security_group_id = var.alb_sg_id  # only allow traffic from the ALB security group
-      description = "HTTP from ALB Only"
+      from_port                    = 80
+      to_port                      = 80
+      ip_protocol                  = "tcp"
+      referenced_security_group_id = var.alb_sg_id # only allow traffic from the ALB security group
+      description                  = "HTTP from ALB Only"
     }
 
     # ssh = {
@@ -49,7 +50,8 @@ module "app_sg" {
 
 # PostgreSQL Security Group
 module "db_sg" {
-  source = "terraform-aws-modules/security-group/aws"
+  source  = "terraform-aws-modules/security-group/aws"
+  version = "6.0.0"
 
   name        = "postgres-sg"
   description = "PostgreSQL security group"
@@ -61,6 +63,34 @@ module "db_sg" {
       to_port                      = 5432
       ip_protocol                  = "tcp"
       description                  = "PostgreSQL access from app security group only"
+      referenced_security_group_id = module.app_sg.id # only allow traffic from the app security group
+    }
+  }
+
+  egress_rules = {
+    all = {
+      ip_protocol = "-1"
+      cidr_ipv4   = "0.0.0.0/0"
+    }
+  }
+
+  tags = var.tags
+}
+
+module "efs_sg" {
+  source  = "terraform-aws-modules/security-group/aws"
+  version = "6.0.0"
+
+  name        = "efs-sg"
+  description = "Security group for EFS mount targets"
+  vpc_id      = var.vpc_id
+
+  ingress_rules = {
+    nfs = {
+      from_port                    = 2049
+      to_port                      = 2049
+      ip_protocol                  = "tcp"
+      description                  = "NFS from EC2 ASG"
       referenced_security_group_id = module.app_sg.id # only allow traffic from the app security group
     }
   }

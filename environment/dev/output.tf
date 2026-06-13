@@ -74,6 +74,11 @@ output "db_sg_id" {
   value       = module.sg.db_sg_id
 }
 
+output "efs_sg_id" {
+    description = "EFS Security Group ID"
+    value = module.sg.efs_sg_id
+}
+
 
 # ---------- RDS ------------
 output "db_instance_address" {
@@ -157,6 +162,31 @@ output "log_group_system_name" {
 output "alb_log_bucket" {
   value = module.s3.alb_log_bucket_name
   description = "ALB Log Bucket Name"
+}
+
+# ---------- EFS ------------
+# File System
+
+output "arn" {
+  description = "Amazon Resource Name of the file system"
+  value       = module.efs.arn
+}
+
+output "id" {
+  description = "The ID that identifies the file system (e.g., `fs-ccfc0d65`)"
+  value       = module.efs.id
+}
+
+# Mount Target(s)
+output "mount_targets" {
+  description = "Map of mount targets created and their attributes"
+  value       = module.efs.mount_targets
+}
+
+# Access Point(s)
+output "access_points" {
+  description = "Map of access points created and their attributes"
+  value       = module.efs.access_points
 }
 
 
