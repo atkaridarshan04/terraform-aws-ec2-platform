@@ -1,7 +1,7 @@
 module "db" {
   source = "terraform-aws-modules/rds/aws"
 
-  identifier = "postgres-db"
+  identifier = var.rds_instance_identifier
 
   engine                   = "postgres"
   engine_version           = "17"

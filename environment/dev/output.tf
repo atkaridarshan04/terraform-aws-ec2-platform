@@ -106,6 +106,17 @@ output "db_instance_engine_version_actual" {
   value       = module.rds.db_instance_engine_version_actual
 }
 
+# ---------- DynamoDB ------------
+output "dynamodb_table_arn" {
+  description = "ARN of the DynamoDB table"
+  value       = module.dynamodb.dynamodb_table_arn
+}
+
+output "dynamodb_table_replica_stream_arns" {
+  description = "Map of the Table replicas stream ARNs"
+  value       = module.dynamodb.dynamodb_table_replica_stream_arns
+}
+
 
 # ---------- IAM ------------
 output "ec2_iam_instance_profile_name" {

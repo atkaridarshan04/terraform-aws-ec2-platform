@@ -120,28 +120,65 @@ for i in {1..20}; do
 
 done
 
+# DynamoDB health-check
+DYNAMO_TABLE="${dynamodb_table_name}"
+DYNAMO_STATUS="FAILED"
+DYNAMO_ITEM_COUNT="N/A"
+
+echo "Testing DynamoDB connectivity..."
+
+INSTANCE_ID=$(curl -sf -H "X-aws-ec2-metadata-token: $(curl -sf -X PUT \
+  "http://169.254.169.254/latest/api/token" \
+  -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")" \
+  http://169.254.169.254/latest/meta-data/instance-id 2>/dev/null || echo "unknown")
+
+if aws dynamodb put-item \
+    --table-name "$DYNAMO_TABLE" \
+    --item "{\"user_id\": {\"S\": \"hc-$(hostname)\"}, \"instance_id\": {\"S\": \"$INSTANCE_ID\"}, \"last_seen\": {\"S\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}}" \
+    --region "${aws_region}" \
+    > /tmp/dynamo_test.log 2>&1; then
+
+    DYNAMO_STATUS="SUCCESS"
+
+    DYNAMO_ITEM_COUNT=$(aws dynamodb scan \
+        --table-name "$DYNAMO_TABLE" \
+        --select COUNT \
+        --region "${aws_region}" \
+        --query Count \
+        --output text 2>/dev/null || echo "N/A")
+fi
+
 # Create web page
 cat >/var/www/html/index.html <<HTML
 <!DOCTYPE html>
 <html>
 <head>
-    <title>AWS ASG + RDS Demo</title>
+    <title>AWS ASG + RDS + DynamoDB Demo</title>
     <meta http-equiv="refresh" content="30">
 </head>
 <body style="font-family: Arial; margin: 40px;">
     <h1>Hello World!</h1>
 
-    <h2>Database Connection Test</h2>
+    <h2>RDS Connection Test</h2>
 
     <p><strong>DB Host:</strong> $DB_HOST</p>
     <p><strong>DB Status:</strong> $DB_STATUS</p>
-    <p><strong>Active Servers:</strong> $RECORD_COUNT</p>
+    <p><strong>Active Servers (RDS):</strong> $RECORD_COUNT</p>
+
+    <hr>
+
+    <h2>DynamoDB Connection Test</h2>
+
+    <p><strong>Table:</strong> $DYNAMO_TABLE</p>
+    <p><strong>DynamoDB Status:</strong> $DYNAMO_STATUS</p>
+    <p><strong>Total Items (DynamoDB):</strong> $DYNAMO_ITEM_COUNT</p>
 
     <hr>
 
     <h2>Instance Information</h2>
 
     <p><strong>Hostname:</strong> $(hostname)</p>
+    <p><strong>Instance ID:</strong> $INSTANCE_ID</p>
     <p><strong>Private IP:</strong> $(hostname -I | awk '{print $1}')</p>
     <p><strong>Time:</strong> $(date)</p>
 

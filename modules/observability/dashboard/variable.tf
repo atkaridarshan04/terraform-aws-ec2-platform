@@ -13,8 +13,13 @@ variable "tg_arn_suffix" {
   type        = string
 }
 
-variable "db_instance_identifier" {
-  description = "RDS instance identifier"
+variable "rds_instance_identifier" {
+  description = "Name of RDS Instance"
+  type        = string
+}
+
+variable "dynamodb_table_name" {
+  description = "DynamoDB table name"
   type        = string
 }
 

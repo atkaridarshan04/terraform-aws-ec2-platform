@@ -23,9 +23,10 @@ module "secrets" {
 }
 
 module "iam" {
-  source        = "../../modules/security/iam"
-  db_secret_arn = module.secrets.secret_arn
-  tags          = local.tags
+  source             = "../../modules/security/iam"
+  db_secret_arn      = module.secrets.secret_arn
+  dynamodb_table_arn = module.dynamodb.dynamodb_table_arn
+  tags               = local.tags
 }
 
 module "ssm" {
@@ -34,11 +35,11 @@ module "ssm" {
 }
 
 module "waf" {
-  source              = "../../modules/security/waf"
-  name                = "${local.tags.Project}-${local.tags.Environment}"
-  alb_arn             = module.alb.alb_arn
-  waf_log_bucket_arn  = module.s3.waf_log_bucket_arn
-  tags                = local.tags
+  source             = "../../modules/security/waf"
+  name               = "${local.tags.Project}-${local.tags.Environment}"
+  alb_arn            = module.alb.alb_arn
+  waf_log_bucket_arn = module.s3.waf_log_bucket_arn
+  tags               = local.tags
 
   depends_on = [module.alb, module.s3]
 }
@@ -74,6 +75,7 @@ module "asg" {
   db_host                       = module.rds.db_instance_endpoint
   db_secret_name                = module.secrets.secret_name
   aws_region                    = local.aws_region
+  dynamodb_table_name           = local.dynamodb_table_name
   ec2_iam_role_name             = module.iam.ec2_iam_role_name
   ec2_iam_instance_profile_name = module.iam.ec2_iam_instance_profile_name
 
@@ -83,11 +85,18 @@ module "asg" {
 # ── Database ─────────────────────────────────────────────────────────────────
 
 module "rds" {
-  source                = "../../modules/database/rds"
-  db_sg_id              = module.sg.db_sg_id
-  database_subnet_group = module.vpc.database_subnet_group
-  db_password           = var.db_password
-  tags                  = local.tags
+  source                  = "../../modules/database/rds"
+  rds_instance_identifier = local.rds_db_identifier
+  db_sg_id                = module.sg.db_sg_id
+  database_subnet_group   = module.vpc.database_subnet_group
+  db_password             = var.db_password
+  tags                    = local.tags
+}
+
+module "dynamodb" {
+  source              = "../../modules/database/dynamodb"
+  dynamodb_table_name = local.dynamodb_table_name
+  tags                = local.tags
 }
 
 # ── Observability ─────────────────────────────────────────────────────────────
@@ -98,13 +107,13 @@ module "logs" {
 }
 
 module "alarms" {
-  source = "../../modules/observability/alarms"
-
-  asg_name               = module.asg.autoscaling_group_name
-  alb_arn_suffix         = module.alb.alb_arn_suffix
-  tg_arn_suffix          = module.alb.target_groups["app"].arn_suffix
-  db_instance_identifier = "postgres-db"
-  sns_topic_arn          = module.sns.critical_alerts_topic_arn
+  source                  = "../../modules/observability/alarms"
+  asg_name                = module.asg.autoscaling_group_name
+  alb_arn_suffix          = module.alb.alb_arn_suffix
+  tg_arn_suffix           = module.alb.target_groups["app"].arn_suffix
+  rds_instance_identifier = local.rds_db_identifier
+  dynamodb_table_name     = local.dynamodb_table_name
+  sns_topic_arn           = module.sns.critical_alerts_topic_arn
 
   tags = local.tags
 
@@ -112,19 +121,20 @@ module "alarms" {
 }
 
 module "sns" {
-    source = "../../modules/observability/notifications"
-    alert_email_addresses = local.email_addresses
-    tags = local.tags
+  source                = "../../modules/observability/notifications"
+  alert_email_addresses = local.email_addresses
+  tags                  = local.tags
 }
 
 module "dashboard" {
   source = "../../modules/observability/dashboard"
 
-  asg_name               = module.asg.autoscaling_group_name
-  alb_arn_suffix         = module.alb.alb_arn_suffix
-  tg_arn_suffix          = module.alb.target_groups["app"].arn_suffix
-  db_instance_identifier = "postgres-db"
-  aws_region             = local.aws_region
+  asg_name                = module.asg.autoscaling_group_name
+  alb_arn_suffix          = module.alb.alb_arn_suffix
+  tg_arn_suffix           = module.alb.target_groups["app"].arn_suffix
+  rds_instance_identifier = local.rds_db_identifier
+  dynamodb_table_name     = local.dynamodb_table_name
+  aws_region              = local.aws_region
 }
 
 # ── Commented out ─────────────────────────────────────────────────────────────

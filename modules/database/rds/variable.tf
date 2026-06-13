@@ -3,6 +3,11 @@ variable "tags" {
     type =  map(string)
 }
 
+variable "rds_instance_identifier" {
+  description = "Name of RDS Instance"
+  type        = string
+}
+
 variable "db_sg_id" {
     description = "DB Security Group ID"
     type = string

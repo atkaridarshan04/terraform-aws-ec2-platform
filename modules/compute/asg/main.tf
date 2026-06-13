@@ -58,9 +58,10 @@ module "asg" {
   image_id      = var.ami_id
   instance_type = var.tags.Environment == "dev" ? "t3.micro" : var.instance_type
   user_data = base64encode(templatefile("${path.module}/../../../user_data.tpl", {
-    db_host        = var.db_host
-    db_secret_name = var.db_secret_name
-    aws_region     = var.aws_region
+    db_host             = var.db_host
+    db_secret_name      = var.db_secret_name
+    aws_region          = var.aws_region
+    dynamodb_table_name = var.dynamodb_table_name
   }))
   ebs_optimized     = true
   enable_monitoring = true

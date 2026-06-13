@@ -16,7 +16,7 @@ CloudWatch Alarm (ALARM state)
 
 ## 1. Which Alarms Are Wired to SNS (and Why)
 
-All 8 alarms notify SNS on both `ALARM` and `OK` transitions:
+All 12 alarms notify SNS on both `ALARM` and `OK` transitions:
 
 | Alarm | Reason |
 |-------|--------|
@@ -28,8 +28,12 @@ All 8 alarms notify SNS on both `ALARM` and `OK` transitions:
 | `*-cpu-high` | EC2 CPU saturation — ASG scaling may not have triggered |
 | `*-mem-high` | Memory pressure not visible to the ASG scaler |
 | `*-disk-high` | Disk full on an instance causes nginx/app failures |
+| `*-read-throttles` | DynamoDB read requests being dropped — on-demand capacity constrained |
+| `*-write-throttles` | DynamoDB write requests being dropped — on-demand capacity constrained |
+| `*-user-errors` | Elevated DynamoDB 4xx errors indicate application-side logic bugs |
+| `*-system-errors` | DynamoDB internal 5xx errors — any non-zero count warrants investigation |
 
-In a larger production setup you would split into severity tiers (a `warning` topic for CPU/disk, a `critical` topic for unhealthy hosts/RDS down). For this stack, a single critical topic is appropriate.
+In a larger production setup you would split into severity tiers (a `warning` topic for CPU/disk/throttles, a `critical` topic for unhealthy hosts/RDS down/DynamoDB system errors). For this stack, a single critical topic is appropriate.
 
 ### How It's Declared in Code
 

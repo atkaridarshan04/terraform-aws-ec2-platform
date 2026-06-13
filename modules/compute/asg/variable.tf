@@ -52,3 +52,8 @@ variable "ec2_iam_role_name" {
   description = "EC2 Role IAM role name"
   type        = string
 }
+
+variable "dynamodb_table_name" {
+  type        = string
+  description = "DynamoDB table name, passed to user_data for connection test"
+}

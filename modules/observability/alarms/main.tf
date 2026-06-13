@@ -136,7 +136,7 @@ module "alarm_rds_connections_high" {
   source  = "terraform-aws-modules/cloudwatch/aws//modules/metric-alarm"
   version = "~> 5.0"
 
-  alarm_name          = "${var.db_instance_identifier}-connections-high"
+  alarm_name          = "${var.rds_instance_identifier}-connections-high"
   alarm_description   = "RDS connection count > 80"
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 2
@@ -148,7 +148,7 @@ module "alarm_rds_connections_high" {
   statistic   = "Average"
 
   dimensions = {
-    DBInstanceIdentifier = var.db_instance_identifier
+    DBInstanceIdentifier = var.rds_instance_identifier
   }
 
   alarm_actions = [var.sns_topic_arn]
@@ -161,7 +161,7 @@ module "alarm_rds_cpu_high" {
   source  = "terraform-aws-modules/cloudwatch/aws//modules/metric-alarm"
   version = "~> 5.0"
 
-  alarm_name          = "${var.db_instance_identifier}-cpu-high"
+  alarm_name          = "${var.rds_instance_identifier}-cpu-high"
   alarm_description   = "RDS CPU utilization > 80%"
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 2
@@ -173,7 +173,7 @@ module "alarm_rds_cpu_high" {
   statistic   = "Average"
 
   dimensions = {
-    DBInstanceIdentifier = var.db_instance_identifier
+    DBInstanceIdentifier = var.rds_instance_identifier
   }
 
   alarm_actions = [var.sns_topic_arn]
@@ -186,7 +186,7 @@ module "alarm_rds_free_storage_low" {
   source  = "terraform-aws-modules/cloudwatch/aws//modules/metric-alarm"
   version = "~> 5.0"
 
-  alarm_name          = "${var.db_instance_identifier}-free-storage-low"
+  alarm_name          = "${var.rds_instance_identifier}-free-storage-low"
   alarm_description   = "RDS free storage < 5 GB"
   comparison_operator = "LessThanThreshold"
   evaluation_periods  = 1
@@ -198,7 +198,113 @@ module "alarm_rds_free_storage_low" {
   statistic   = "Minimum"
 
   dimensions = {
-    DBInstanceIdentifier = var.db_instance_identifier
+    DBInstanceIdentifier = var.rds_instance_identifier
+  }
+
+  alarm_actions = [var.sns_topic_arn]
+  ok_actions    = [var.sns_topic_arn]
+
+  tags = var.tags
+}
+
+
+# ----- DynamoDB Alarms ----------
+module "alarm_dynamodb_read_throttles" {
+  source  = "terraform-aws-modules/cloudwatch/aws//modules/metric-alarm"
+  version = "~> 5.0"
+
+  alarm_name          = "${var.dynamodb_table_name}-read-throttles"
+  alarm_description   = "DynamoDB read throttling detected"
+
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 1
+  threshold           = 0
+
+  namespace   = "AWS/DynamoDB"
+  metric_name = "ReadThrottleEvents"
+  statistic   = "Sum"
+  period      = 300
+
+  dimensions = {
+    TableName = var.dynamodb_table_name
+  }
+
+  alarm_actions = [var.sns_topic_arn]
+  ok_actions    = [var.sns_topic_arn]
+
+  tags = var.tags
+}
+
+module "alarm_dynamodb_write_throttles" {
+  source  = "terraform-aws-modules/cloudwatch/aws//modules/metric-alarm"
+  version = "~> 5.0"
+
+  alarm_name          = "${var.dynamodb_table_name}-write-throttles"
+  alarm_description   = "DynamoDB write throttling detected"
+
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 1
+  threshold           = 0
+
+  namespace   = "AWS/DynamoDB"
+  metric_name = "WriteThrottleEvents"
+  statistic   = "Sum"
+  period      = 300
+
+  dimensions = {
+    TableName = var.dynamodb_table_name
+  }
+
+  alarm_actions = [var.sns_topic_arn]
+  ok_actions    = [var.sns_topic_arn]
+
+  tags = var.tags
+}
+
+module "alarm_dynamodb_user_errors" {
+  source  = "terraform-aws-modules/cloudwatch/aws//modules/metric-alarm"
+  version = "~> 5.0"
+
+  alarm_name        = "${var.dynamodb_table_name}-user-errors"
+  alarm_description = "DynamoDB user errors detected"
+
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 2
+  threshold           = 10
+
+  namespace   = "AWS/DynamoDB"
+  metric_name = "UserErrors"
+  statistic   = "Sum"
+  period      = 300
+
+  dimensions = {
+    TableName = var.dynamodb_table_name
+  }
+
+  alarm_actions = [var.sns_topic_arn]
+  ok_actions    = [var.sns_topic_arn]
+
+  tags = var.tags
+}
+
+module "alarm_dynamodb_system_errors" {
+  source  = "terraform-aws-modules/cloudwatch/aws//modules/metric-alarm"
+  version = "~> 5.0"
+
+  alarm_name        = "${var.dynamodb_table_name}-system-errors"
+  alarm_description = "DynamoDB system errors detected"
+
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 1
+  threshold           = 0
+
+  namespace   = "AWS/DynamoDB"
+  metric_name = "SystemErrors"
+  statistic   = "Sum"
+  period      = 300
+
+  dimensions = {
+    TableName = var.dynamodb_table_name
   }
 
   alarm_actions = [var.sns_topic_arn]

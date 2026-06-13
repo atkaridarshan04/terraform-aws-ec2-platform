@@ -101,7 +101,7 @@ resource "aws_cloudwatch_dashboard" "main" {
           region  = var.aws_region
           view    = "timeSeries"
           stacked = false
-          metrics = [["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", var.db_instance_identifier, { stat = "Average", period = 300 }]]
+          metrics = [["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", var.rds_instance_identifier, { stat = "Average", period = 300 }]]
         }
       },
       {
@@ -115,7 +115,7 @@ resource "aws_cloudwatch_dashboard" "main" {
           region  = var.aws_region
           view    = "timeSeries"
           stacked = false
-          metrics = [["AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier", var.db_instance_identifier, { stat = "Average", period = 300 }]]
+          metrics = [["AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier", var.rds_instance_identifier, { stat = "Average", period = 300 }]]
         }
       },
       {
@@ -129,7 +129,94 @@ resource "aws_cloudwatch_dashboard" "main" {
           region  = var.aws_region
           view    = "timeSeries"
           stacked = false
-          metrics = [["AWS/RDS", "FreeStorageSpace", "DBInstanceIdentifier", var.db_instance_identifier, { stat = "Minimum", period = 300 }]]
+          metrics = [["AWS/RDS", "FreeStorageSpace", "DBInstanceIdentifier", var.rds_instance_identifier, { stat = "Minimum", period = 300 }]]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 0
+        y      = 18
+        width  = 8
+        height = 6
+      
+        properties = {
+          title   = "DynamoDB Read Throttles"
+          region  = var.aws_region
+          view    = "timeSeries"
+      
+          metrics = [
+            ["AWS/DynamoDB", "ReadThrottleEvents", "TableName", var.dynamodb_table_name, { stat = "Sum", period = 300 }]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 8
+        y      = 18
+        width  = 8
+        height = 6
+      
+        properties = {
+          title   = "DynamoDB Write Throttles"
+          region  = var.aws_region
+          view    = "timeSeries"
+      
+          metrics = [
+            ["AWS/DynamoDB", "WriteThrottleEvents", "TableName", var.dynamodb_table_name, { stat = "Sum", period = 300 }]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 16
+        y      = 18
+        width  = 8
+        height = 6
+      
+        properties = {
+          title   = "DynamoDB Request Latency"
+          region  = var.aws_region
+          view    = "timeSeries"
+      
+          metrics = [
+            ["AWS/DynamoDB", "SuccessfulRequestLatency", "TableName", var.dynamodb_table_name, "Operation", "GetItem", { stat = "Average", period = 300 }],
+            ["...", "PutItem", { stat = "Average", period = 300 }],
+            ["...", "Query", { stat = "Average", period = 300 }]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 0
+        y      = 24
+        width  = 12
+        height = 6
+      
+        properties = {
+          title   = "DynamoDB User Errors"
+          region  = var.aws_region
+          view    = "timeSeries"
+      
+          metrics = [
+            ["AWS/DynamoDB", "UserErrors", "TableName", var.dynamodb_table_name, { stat = "Sum", period = 300 }]
+          ]
+        }
+      },
+      {
+        type   = "metric"
+        x      = 12
+        y      = 24
+        width  = 12
+        height = 6
+      
+        properties = {
+          title   = "DynamoDB System Errors"
+          region  = var.aws_region
+          view    = "timeSeries"
+      
+          metrics = [
+            ["AWS/DynamoDB", "SystemErrors", "TableName", var.dynamodb_table_name, { stat = "Sum", period = 300 }]
+          ]
         }
       }
     ]
