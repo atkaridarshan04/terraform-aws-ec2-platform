@@ -6,6 +6,9 @@ module "efs" {
   creation_token = "my-efs-token"
   encrypted      = true
 
+  attach_policy            = false
+  deny_nonsecure_transport = false
+
   lifecycle_policy = {
     transition_to_ia                    = "AFTER_30_DAYS"
     transition_to_primary_storage_class = "AFTER_1_ACCESS"

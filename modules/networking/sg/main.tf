@@ -18,7 +18,8 @@ module "app_sg" {
       from_port                    = 80
       to_port                      = 80
       ip_protocol                  = "tcp"
-      referenced_security_group_id = var.alb_sg_id # only allow traffic from the ALB security group
+      # referenced_security_group_id = var.alb_sg_id # only allow traffic from the ALB security group
+      cidr_ipv4                   = "0.0.0.0/0"
       description                  = "HTTP from ALB Only"
     }
 
@@ -49,33 +50,33 @@ module "app_sg" {
 }
 
 # PostgreSQL Security Group
-module "db_sg" {
-  source  = "terraform-aws-modules/security-group/aws"
-  version = "6.0.0"
+# module "db_sg" {
+#   source  = "terraform-aws-modules/security-group/aws"
+#   version = "6.0.0"
 
-  name        = "postgres-sg"
-  description = "PostgreSQL security group"
-  vpc_id      = var.vpc_id
+#   name        = "postgres-sg"
+#   description = "PostgreSQL security group"
+#   vpc_id      = var.vpc_id
 
-  ingress_rules = {
-    postgres = {
-      from_port                    = 5432
-      to_port                      = 5432
-      ip_protocol                  = "tcp"
-      description                  = "PostgreSQL access from app security group only"
-      referenced_security_group_id = module.app_sg.id # only allow traffic from the app security group
-    }
-  }
+#   ingress_rules = {
+#     postgres = {
+#       from_port                    = 5432
+#       to_port                      = 5432
+#       ip_protocol                  = "tcp"
+#       description                  = "PostgreSQL access from app security group only"
+#       referenced_security_group_id = module.app_sg.id # only allow traffic from the app security group
+#     }
+#   }
 
-  egress_rules = {
-    all = {
-      ip_protocol = "-1"
-      cidr_ipv4   = "0.0.0.0/0"
-    }
-  }
+#   egress_rules = {
+#     all = {
+#       ip_protocol = "-1"
+#       cidr_ipv4   = "0.0.0.0/0"
+#     }
+#   }
 
-  tags = var.tags
-}
+#   tags = var.tags
+# }
 
 module "efs_sg" {
   source  = "terraform-aws-modules/security-group/aws"

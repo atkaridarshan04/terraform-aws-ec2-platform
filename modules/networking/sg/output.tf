@@ -3,10 +3,10 @@ output "app_sg_id" {
     value = module.app_sg.id
 }
 
-output "db_sg_id" {
-    description = "Postgres DB Security Group ID"
-    value = module.db_sg.id
-}
+# output "db_sg_id" {
+#     description = "Postgres DB Security Group ID"
+#     value = module.db_sg.id
+# }
 
 output "efs_sg_id" {
     description = "EFS Security Group ID"

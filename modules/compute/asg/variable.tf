@@ -23,20 +23,20 @@ variable "sg_id" {
   description = "Security Group ID to attach to EC2"
 }
 
-variable "alb_target_groups" {
-  type        = map(object({ arn = string }))
-  description = "ALB Target Group ARN to attach to ASG"
-}
+# variable "alb_target_groups" {
+#   type        = map(object({ arn = string }))
+#   description = "ALB Target Group ARN to attach to ASG"
+# }
 
-variable "db_host" {
-  type        = string
-  description = "RDS instance endpoint to inject into user_data as DB_HOST"
-}
+# variable "db_host" {
+#   type        = string
+#   description = "RDS instance endpoint to inject into user_data as DB_HOST"
+# }
 
-variable "db_secret_name" {
-  type        = string
-  description = "Secrets Manager secret name for the DB password"
-}
+# variable "db_secret_name" {
+#   type        = string
+#   description = "Secrets Manager secret name for the DB password"
+# }
 
 variable "aws_region" {
   type        = string

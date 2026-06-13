@@ -5,19 +5,19 @@ module "asg" {
   name = "example-asg"
 
   min_size                  = 1
-  max_size                  = 4
+  max_size                  = 3
   desired_capacity          = 2
   wait_for_capacity_timeout = "10m" # Wait for capacity to be available before scaling. In simple terms, the ASG will wait unitl timeout for the desired capacity to be available before scaling up.
   health_check_type         = "ELB" # Uses ELB health checks
   vpc_zone_identifier       = var.private_subnets
 
   # Attaches the ASG to the ALB target group for health checks.
-  traffic_source_attachments = {
-    app-alb = {
-      traffic_source_identifier = var.alb_target_groups["app"].arn
-      traffic_source_type       = "elbv2" # default
-    }
-  }
+  # traffic_source_attachments = {
+  #   app-alb = {
+  #     traffic_source_identifier = var.alb_target_groups["app"].arn
+  #     traffic_source_type       = "elbv2" # default
+  #   }
+  # }
 
   # Lifecycle hook pauses an instance during `Launch` or `Termination` before continuing.
   initial_lifecycle_hooks = [
@@ -58,14 +58,12 @@ module "asg" {
   image_id      = var.ami_id
   instance_type = var.tags.Environment == "dev" ? "t3.micro" : var.instance_type
   user_data = base64encode(templatefile("${path.module}/../../../user_data.tpl", {
-    db_host             = var.db_host
-    db_secret_name      = var.db_secret_name
     aws_region          = var.aws_region
     dynamodb_table_name = var.dynamodb_table_name
     efs_id              = var.efs_id
   }))
   ebs_optimized     = true
-  enable_monitoring = true
+  # enable_monitoring = true
 
   # IAM role & instance profile
   create_iam_instance_profile = false # Will be created by the IAM module.
@@ -151,6 +149,7 @@ module "asg" {
       description           = "eth0" # Primary network interface. Required.
       device_index          = 0
       security_groups       = [var.sg_id]
+      associate_public_ip_address = true # Associate public IP address with the instance.
     },
     # {
     #   delete_on_termination = true
@@ -174,18 +173,18 @@ module "asg" {
   # Target tracking — ASG automatically scales out/in to keep average CPU at 60%.
   # AWS creates and manages the underlying CloudWatch alarms internally.
   # Works alongside the alarm_cpu_high alarm: scaling policy acts, alarm notifies.
-  scaling_policies = {
-    cpu-target-tracking = {
-      policy_type = "TargetTrackingScaling"
-      target_tracking_configuration = {
-        predefined_metric_specification = {
-          predefined_metric_type = "ASGAverageCPUUtilization"
-        }
-        target_value     = 60.0
-        disable_scale_in = false # allow scale-in when CPU drops
-      }
-    }
-  }
+  # scaling_policies = {
+  #   cpu-target-tracking = {
+  #     policy_type = "TargetTrackingScaling"
+  #     target_tracking_configuration = {
+  #       predefined_metric_specification = {
+  #         predefined_metric_type = "ASGAverageCPUUtilization"
+  #       }
+  #       target_value     = 60.0
+  #       disable_scale_in = false # allow scale-in when CPU drops
+  #     }
+  #   }
+  # }
 
   tags = var.tags
 }

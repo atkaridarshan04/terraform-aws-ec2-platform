@@ -11,7 +11,7 @@ AWS_REGION="ap-south-1"
 DB_NAME="mydb"
 DB_USER="myuser"
 DYNAMO_TABLE="my-dynamodb-table"
-EFS_ID="fs-xxxxxxxxx"          # replace with your EFS file system ID
+EFS_ID="fs-029bfb58657b56080"          # replace with your EFS file system ID
 # ────────────────────────────────────────────────────────────────────────────
 
 PASS=0
@@ -129,7 +129,7 @@ if aws dynamodb put-item \
 
   ITEM_COUNT=$(aws dynamodb scan \
     --table-name "$DYNAMO_TABLE" \
-    --select COUNT \
+    --select COUNT \well
     --region "$AWS_REGION" \
     --query Count \
     --output text 2>/dev/null || echo "N/A")
