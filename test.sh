@@ -5,12 +5,12 @@
 set -euo pipefail
 
 # ── Fill these from terraform output ────────────────────────────────────────
-DB_HOST_RAW="postgres-db.czq28eieeksn.ap-south-1.rds.amazonaws.com:5432"
-DB_SECRET_NAME="ha-rds/db-password"
+DB_HOST_RAW="high-availability-infra-dev-postgres.czq28eieeksn.ap-south-1.rds.amazonaws.com:5432"
+DB_SECRET_NAME="high-availability-infra/dev/db-password"
 AWS_REGION="ap-south-1"
 DB_NAME="mydb"
 DB_USER="myuser"
-DYNAMO_TABLE="my-dynamodb-table"
+DYNAMO_TABLE="high-availability-infra-dev-health-check"
 EFS_ID="fs-029bfb58657b56080"          # replace with your EFS file system ID
 # ────────────────────────────────────────────────────────────────────────────
 
@@ -129,7 +129,7 @@ if aws dynamodb put-item \
 
   ITEM_COUNT=$(aws dynamodb scan \
     --table-name "$DYNAMO_TABLE" \
-    --select COUNT \well
+    --select COUNT \
     --region "$AWS_REGION" \
     --query Count \
     --output text 2>/dev/null || echo "N/A")

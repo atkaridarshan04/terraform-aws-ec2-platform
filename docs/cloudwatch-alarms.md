@@ -25,11 +25,11 @@ CloudWatch alarms monitor four layers of the stack — EC2/ASG, ALB, RDS, and Dy
 
 ### RDS
 
-| Alarm                          | Metric                | Namespace | Threshold           | Why                                                                     |
-| ------------------------------ | --------------------- | --------- | ------------------- | ----------------------------------------------------------------------- |
-| `postgres-db-connections-high` | `DatabaseConnections` | `AWS/RDS` | > 80 for 2 × 5 min  | Low `max_connections` on small instance; exhaustion causes app errors   |
-| `postgres-db-cpu-high`         | `CPUUtilization`      | `AWS/RDS` | > 80% for 2 × 5 min | Sustained RDS CPU — slow queries, missing indexes, or under-provisioned |
-| `postgres-db-free-storage-low` | `FreeStorageSpace`    | `AWS/RDS` | < 5 GB              | RDS stops accepting writes when storage is full; early warning at 5 GB  |
+| Alarm                               | Metric                | Namespace | Threshold           | Why                                                                     |
+| ----------------------------------- | --------------------- | --------- | ------------------- | ----------------------------------------------------------------------- |
+| `{rds_identifier}-connections-high` | `DatabaseConnections` | `AWS/RDS` | > 80 for 2 × 5 min  | Low `max_connections` on small instance; exhaustion causes app errors   |
+| `{rds_identifier}-cpu-high`         | `CPUUtilization`      | `AWS/RDS` | > 80% for 2 × 5 min | Sustained RDS CPU — slow queries, missing indexes, or under-provisioned |
+| `{rds_identifier}-free-storage-low` | `FreeStorageSpace`    | `AWS/RDS` | < 5 GB              | RDS stops accepting writes when storage is full; early warning at 5 GB  |
 
 ### DynamoDB
 

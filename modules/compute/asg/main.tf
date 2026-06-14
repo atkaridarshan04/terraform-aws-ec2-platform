@@ -4,9 +4,9 @@ module "asg" {
   # Autoscaling group
   name = "${var.tags.Project}-${var.tags.Environment}-asg"
 
-  min_size                  = 1
-  max_size                  = 4
-  desired_capacity          = 2
+  min_size                  = var.asg_min_size
+  max_size                  = var.asg_max_size
+  desired_capacity          = var.asg_desired_capacity
   wait_for_capacity_timeout = "10m" # Wait for capacity to be available before scaling. In simple terms, the ASG will wait unitl timeout for the desired capacity to be available before scaling up.
   health_check_type         = "ELB" # Uses ELB health checks
   vpc_zone_identifier       = var.private_subnets
@@ -72,7 +72,7 @@ module "asg" {
   iam_instance_profile_name   = var.ec2_iam_instance_profile_name
   iam_role_name               = var.ec2_iam_role_name
   iam_role_path               = "/ec2/"
-  iam_role_description        = "EC2 IAM role example"
+  iam_role_description        = "IAM role for EC2 instances in the ${var.tags.Project}-${var.tags.Environment} ASG"
   iam_role_tags = {
     CustomIamRole = "Yes"
   }

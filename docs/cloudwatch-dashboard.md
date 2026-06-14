@@ -2,7 +2,7 @@
 
 ## Overview
 
-A single CloudWatch dashboard (`ha-rds-deployment`) provides a unified view of the entire stack. It is built with the native `aws_cloudwatch_dashboard` Terraform resource and renders 14 metric widgets across 5 rows in the CloudWatch console.
+A single CloudWatch dashboard (`{project}-{environment}`, e.g. `high-availability-infra-dev`) provides a unified view of the entire stack. It is built with the native `aws_cloudwatch_dashboard` Terraform resource and renders 14 metric widgets across 5 rows in the CloudWatch console.
 
 ## Layout
 
@@ -77,7 +77,7 @@ modules/observability/dashboard/
 After `terraform apply`, open:
 
 ```
-https://{aws_region}.console.aws.amazon.com/cloudwatch/home#dashboards:name=ha-rds-deployment
+https://{aws_region}.console.aws.amazon.com/cloudwatch/home#dashboards:name=high-availability-infra-dev
 ```
 
 Or from the Terraform output:

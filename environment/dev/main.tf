@@ -94,6 +94,9 @@ module "asg" {
   private_subnets               = module.vpc.private_subnets
   ami_id                        = local.ami_id
   instance_type                 = local.instance_type
+  asg_min_size                  = local.asg_min_size
+  asg_max_size                  = local.asg_max_size
+  asg_desired_capacity          = local.asg_desired_capacity
   sg_id                         = module.sg.app_sg_id
   alb_target_groups             = module.alb.target_groups
   db_host                       = module.rds.db_instance_endpoint
@@ -127,8 +130,11 @@ module "dynamodb" {
 # ── Observability ─────────────────────────────────────────────────────────────
 
 module "logs" {
-  source = "../../modules/observability/logs"
-  tags   = local.tags
+  source                     = "../../modules/observability/logs"
+  nginx_access_log_retention = local.nginx_access_log_retention
+  nginx_error_log_retention  = local.nginx_error_log_retention
+  system_log_retention       = local.system_log_retention
+  tags                       = local.tags
 }
 
 module "alarms" {

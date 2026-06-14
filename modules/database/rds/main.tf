@@ -41,7 +41,7 @@ module "db" {
   performance_insights_retention_period = 7
   create_monitoring_role                = true
   monitoring_interval                   = 60
-  monitoring_role_name                  = "db-monitoring-role-name"
+  monitoring_role_name                  = "${var.tags.Project}-${var.tags.Environment}-rds-monitoring-role"
   monitoring_role_use_name_prefix       = true
   monitoring_role_description           = "Postgres DB monitoring role"
 

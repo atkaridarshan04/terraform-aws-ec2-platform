@@ -6,7 +6,7 @@ Launch template and Auto Scaling Group for the EC2 application tier.
 
 - **AMI:** Ubuntu (passed in via `ami_id`)
 - **Instance type:** `t3.medium` (default in dev, configurable)
-- **Capacity:** min 1, desired 2, max 4
+- **Capacity:** min `asg_min_size`, desired `asg_desired_capacity`, max `asg_max_size` (configurable via locals)
 - **Mixed instances policy:** 1 on-demand floor + spot (`t3.micro`, `t3a.micro`, `t3.small`) using `price-capacity-optimized`
 - **Health check:** ELB (ALB health check gates ASG scaling decisions)
 - **Scaling policy:** Target tracking at 60% average CPU
@@ -31,7 +31,10 @@ The ASG passes `user_data.tpl` (at the repo root) through `templatefile()` with 
 | Variable                       | Description                              |
 |--------------------------------|------------------------------------------|
 | `ami_id`                       | EC2 AMI ID                               |
-| `instance_type`                | Instance type (prod)                     |
+| `instance_type`                | Instance type (prod; dev always t3.micro)|
+| `asg_min_size`                 | Minimum number of instances (default: 1) |
+| `asg_max_size`                 | Maximum number of instances (default: 4) |
+| `asg_desired_capacity`         | Desired steady-state count (default: 2)  |
 | `private_subnets`              | Subnets for ASG instances                |
 | `sg_id`                        | App security group ID                    |
 | `alb_target_groups`            | Map of target group ARNs from ALB module |

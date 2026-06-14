@@ -16,9 +16,12 @@ The CloudWatch agent config (stored in SSM) references these exact group names. 
 
 ## Inputs
 
-| Variable | Description            |
-|----------|------------------------|
+| Variable | Description |
+|----------|-------------|
 | `tags`   | Tags for all resources |
+| `nginx_access_log_retention` | Retention in days for nginx access logs (default: 30) |
+| `nginx_error_log_retention`  | Retention in days for nginx error logs (default: 90) |
+| `system_log_retention`       | Retention in days for EC2 system logs (default: 90) |
 
 ## Outputs
 

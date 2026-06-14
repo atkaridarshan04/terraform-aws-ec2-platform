@@ -5,15 +5,15 @@ variable "tags" {
 
 variable "azs" {
   type        = list(string)
-  description = "Availability Zones"
+  description = "Availability zones to create EFS mount targets in"
 }
 
 variable "efs_sg_id" {
   type        = string
-  description = "Security Group ID for EFS mount targets"
+  description = "Security group ID to attach to EFS mount targets"
 }
 
 variable "private_subnets" {
   type        = list(string)
-  description = "Private subnetes where the ec2 instances will be placed in"
+  description = "Private subnets in which to create EFS mount targets"
 }

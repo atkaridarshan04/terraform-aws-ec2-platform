@@ -2,6 +2,10 @@
 
 Stores the RDS master password in AWS Secrets Manager.
 
+## Secret naming
+
+The secret is named `{tags.Project}/{tags.Environment}/db-password` (e.g. `high-availability-infra/dev/db-password`).
+
 ## Why
 
 The password is never written into the launch template or `user_data`. At boot, each EC2 instance fetches it at runtime:

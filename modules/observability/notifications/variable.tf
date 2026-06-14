@@ -1,9 +1,9 @@
 variable "alert_email_addresses" {
-  description = "Email addresses to subscribe"
+  description = "List of email addresses to subscribe to the critical alerts SNS topic"
   type        = list(string)
 }
 
 variable "tags" {
-  description = "Common tags"
+  description = "Tags to apply to all resources"
   type        = map(string)
 }

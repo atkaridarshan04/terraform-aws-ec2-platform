@@ -1,25 +1,25 @@
 variable "tags" {
-    description = "Tags to apply to all resources"
-    type =  map(string)
+  description = "Tags to apply to all resources"
+  type        = map(string)
 }
 
 variable "rds_instance_identifier" {
-  description = "Name of RDS Instance"
+  description = "Unique identifier for the RDS instance"
   type        = string
 }
 
 variable "db_sg_id" {
-    description = "DB Security Group ID"
-    type = string
+  description = "Security group ID to attach to the RDS instance"
+  type        = string
 }
 
 variable "database_subnet_group" {
-    description = "Database Subnet Group"
-    type = string
+  description = "Name of the DB subnet group to deploy the RDS instance into"
+  type        = string
 }
 
 variable "db_password" {
-  description = "RDS master password (sourced from Secrets Manager)"
+  description = "RDS master password (sourced from Secrets Manager; never stored in state plaintext)"
   type        = string
   sensitive   = true
 }

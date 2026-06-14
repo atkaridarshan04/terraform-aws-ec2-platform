@@ -3,7 +3,7 @@ module "app_sg" {
   version = "6.0.0"
 
   name        = "${var.tags.Project}-${var.tags.Environment}-app-sg"
-  description = "Example security group"
+  description = "Security group for ${var.tags.Project}-${var.tags.Environment} EC2 app instances"
   vpc_id      = var.vpc_id
 
   ingress_rules = {

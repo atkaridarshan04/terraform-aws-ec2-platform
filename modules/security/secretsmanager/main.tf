@@ -1,5 +1,5 @@
 resource "aws_secretsmanager_secret" "db_password" {
-  name                    = "ha-rds/${var.tags.Environment}/db-password"
+  name                    = "${var.tags.Project}/${var.tags.Environment}/db-password"
   description             = "RDS master password for ${var.tags.Project}-${var.tags.Environment}"
   recovery_window_in_days = 0 # 0 = immediate delete (fine for dev); set 7–30 in prod
 

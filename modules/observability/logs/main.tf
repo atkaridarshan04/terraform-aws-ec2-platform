@@ -4,7 +4,7 @@ module "log_group_nginx_access" {
   version = "~> 5.0"
 
   name              = "/aws/ec2/nginx/access"
-  retention_in_days = 30
+  retention_in_days = var.nginx_access_log_retention
 
   tags = var.tags
 }
@@ -15,7 +15,7 @@ module "log_group_nginx_error" {
   version = "~> 5.0"
 
   name              = "/aws/ec2/nginx/error"
-  retention_in_days = 90
+  retention_in_days = var.nginx_error_log_retention
 
   tags = var.tags
 }
@@ -26,7 +26,7 @@ module "log_group_system" {
   version = "~> 5.0"
 
   name              = "/aws/ec2/system"
-  retention_in_days = 90
+  retention_in_days = var.system_log_retention
 
   tags = var.tags
 }

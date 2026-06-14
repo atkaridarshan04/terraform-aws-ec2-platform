@@ -60,7 +60,8 @@ Terraform creates a Secrets Manager secret from that value:
 
 ```
 modules/security/secretsmanager/main.tf
-  └── aws_secretsmanager_secret         → "ha-rds/db-password"
+  └── aws_secretsmanager_secret         → "{tags.Project}/{tags.Environment}/db-password"
+  │                                        (e.g. "high-availability-infra/dev/db-password")
   └── aws_secretsmanager_secret_version → stores the plaintext value
 ```
 
@@ -106,7 +107,7 @@ It can only read that one specific secret — not all secrets in the account.
 terraform.tfvars (gitignored)
   │
   ├──▶ module.rds         → RDS created with this password
-  └──▶ module.secrets     → password stored in Secrets Manager ("ha-rds/db-password")
+  └──▶ module.secrets     → password stored in Secrets Manager ("{project}/{env}/db-password")
                                 │
                                 └──▶ module.iam  → EC2 role gets GetSecretValue on that ARN
                                                         │
