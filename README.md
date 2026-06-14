@@ -1,6 +1,6 @@
-# AWS High-Availability Web Stack with RDS, DynamoDB, EFS, WAF & Full Observability
+# AWS High-Availability Web Stack with RDS, DynamoDB, EFS, WAF, Route53, ACM & Full Observability
 
-A Terraform project that deploys a highly available web application stack on AWS with an Auto Scaling Group (ASG), Application Load Balancer (ALB), PostgreSQL RDS, DynamoDB, EFS shared storage, WAF, and full observability.
+A Terraform project that deploys a highly available web application stack on AWS with an Auto Scaling Group (ASG), Application Load Balancer (ALB), PostgreSQL RDS, DynamoDB, EFS shared storage, WAF, Route53 DNS, ACM TLS certificate, and full observability.
 
 ## Architecture
 
@@ -8,10 +8,16 @@ A Terraform project that deploys a highly available web application stack on AWS
 Internet
    │
    ▼
+[Route53] (DNS — apex + www A alias records → ALB)
+   │
+   ▼
+[ACM] (TLS certificate, DNS-validated via Route53)
+   │
+   ▼
 [WAF] (Regional Web ACL — rate limiting, SQLi, common exploits)
    │
    ▼
-[ALB] (public subnets, multi-AZ)
+[ALB] (public subnets, multi-AZ, HTTP→HTTPS redirect, HTTPS on port 443)
    │
    ▼
 [ASG – EC2 instances] (private subnets, nginx + psql client)
@@ -34,10 +40,12 @@ Internet
 |--------|-------------|
 | `networking/vpc` | VPC with public, private, and database subnet tiers across 2 AZs |
 | `networking/sg` | Security groups for ALB, app instances, RDS, and EFS |
+| `networking/route53` | Route53 hosted zone + A alias records (apex and www → ALB) |
 | `compute/alb` | Application Load Balancer with target groups and health check (`/health`) |
 | `compute/asg` | Launch template + Auto Scaling Group; EC2 instances bootstrapped via `user_data.tpl` |
 | `database/rds` | PostgreSQL 17 RDS instance in database subnets |
 | `database/dynamodb` | DynamoDB table (PAY_PER_REQUEST) with `user_id` hash key |
+| `security/acm` | ACM TLS certificate (DNS-validated via Route53); ARN passed to ALB HTTPS listener |
 | `security/waf` | WAFv2 Web ACL (rate limiting, CommonRuleSet, KnownBadInputs, SQLi) attached to ALB |
 | `security/iam` | EC2 IAM role with SSM, CloudWatch agent, Secrets Manager, DynamoDB, and EFS permissions |
 | `security/secretsmanager` | RDS password stored in Secrets Manager; fetched at boot, never in user_data |
@@ -60,7 +68,8 @@ ha-rds-deployment/
 ├── modules/
 │   ├── networking/
 │   │   ├── vpc/
-│   │   └── sg/
+│   │   ├── sg/
+│   │   └── route53/            # Hosted zone + apex and www alias records
 │   ├── compute/
 │   │   ├── alb/
 │   │   ├── asg/
@@ -69,6 +78,7 @@ ha-rds-deployment/
 │   │   ├── rds/
 │   │   └── dynamodb/
 │   ├── security/
+│   │   ├── acm/                # TLS certificate with DNS validation via Route53
 │   │   ├── waf/
 │   │   ├── iam/
 │   │   ├── secretsmanager/
@@ -101,12 +111,55 @@ Note the output bucket name — add it to the environment's `backend.tf`.
 
 ## Deployment
 
+### 1. Deploy with Terraform
+
 ```bash
 cd environment/dev
-terraform init
+terraform validate
 terraform plan
 terraform apply
 ```
+
+After apply, Terraform prints `name_servers` — four NS records assigned by Route53 to your hosted zone.
+
+### 2. Update Nameservers at Your Registrar (GoDaddy)
+
+Route53 manages DNS for your domain, but your registrar must delegate to Route53's nameservers first.
+
+- In the AWS Console, open Route53 → Hosted zones → your domain and copy the four NS records:
+  ![Route53 NS Records](assets/route_53/route_53_mapping.png)
+
+- In GoDaddy, go to **My Products → DNS → Nameservers → Change → Enter my own nameservers**, and paste all four:
+  ![GoDaddy Nameserver Change](assets/route_53/godaddy_ns_change.png)
+
+> Propagation typically takes a few minutes but can take up to 48 hours.
+
+### 3. Verify Nameserver Propagation
+
+```bash
+dig NS <your-domain>
+```
+
+The `ANSWER SECTION` should list the four Route53 nameservers:
+
+![NS Propagation Check](assets/route_53/check_ns_update.png)
+
+### 4. Verify the ACM Certificate
+
+Once nameservers propagate, ACM completes DNS validation automatically. Check the status:
+
+```bash
+aws acm describe-certificate \
+  --certificate-arn <your-certificate-arn> \
+  --region ap-south-1 \
+  --query 'Certificate.Status'
+```
+
+Expected output: `"ISSUED"`
+
+You can also visit `https://<your-domain>` in a browser to confirm the padlock and certificate:
+
+![Valid SSL Certificate](assets/route_53/valid_ssl_cert.png)
 
 After apply, confirm the SNS email subscriptions — both addresses in `local.email_addresses` will receive a confirmation email from AWS. Alarms will not deliver notifications until confirmed.
 
@@ -114,7 +167,10 @@ After apply, confirm the SNS email subscriptions — both addresses in `local.em
 
 | Output | Description |
 |--------|-------------|
+| `name_servers` | Route53 NS records — update these at your registrar |
 | `alb_dns_name` | DNS name to reach the application |
+| `acm_certificate_arn` | ACM certificate ARN attached to the ALB HTTPS listener |
+| `acm_certificate_status` | Certificate validation status (`ISSUED`) |
 | `db_instance_endpoint` | RDS connection endpoint |
 | `asg_name` | Auto Scaling Group name |
 | `launch_template_id` | EC2 launch template ID |
@@ -209,7 +265,7 @@ aws ssm get-command-invocation \
 `test.sh` validates: AWS CLI, IMDSv2, Secrets Manager access, EFS mount + read/write, RDS connectivity, DynamoDB PutItem, nginx, CloudWatch agent, SSM agent, and log shipping.
 
 ## Screenshots
-
+These are rough screenshots of the Terraform output and web page. Actual screenshots will vary.
 | Terraform Output | Web Page |
 |-----------------|----------|
 | ![tf_output](assets/tf_output.png) | ![web](assets/web.png) |

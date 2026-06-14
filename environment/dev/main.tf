@@ -1,5 +1,13 @@
 # ── Networking ─────────────────────────────────────────────────────────────
 
+module "route53" {
+  source       = "../../modules/networking/route53"
+  domain_name  = local.domain_name
+  alb_dns_name = module.alb.alb_dns_name
+  alb_zone_id  = module.alb.alb_zone_id
+  tags         = local.tags
+}
+
 module "vpc" {
   source   = "../../modules/networking/vpc"
   vpc_cidr = local.vpc_cidr
@@ -15,6 +23,13 @@ module "sg" {
 }
 
 # ── Security ────────────────────────────────────────────────────────────────
+#
+module "acm" {
+  source          = "../../modules/security/acm"
+  domain_name     = local.domain_name
+  route53_zone_id = module.route53.zone_id
+  tags            = local.tags
+}
 
 module "secrets" {
   source      = "../../modules/security/secretsmanager"
@@ -64,11 +79,12 @@ module "efs" {
 # ── Compute ─────────────────────────────────────────────────────────────────
 
 module "alb" {
-  source         = "../../modules/compute/alb"
-  vpc_id         = module.vpc.vpc_id
-  public_subnets = module.vpc.public_subnets
-  alb_log_bucket = local.alb_log_bucket
-  tags           = local.tags
+  source              = "../../modules/compute/alb"
+  acm_certificate_arn = module.acm.certificate_arn
+  vpc_id              = module.vpc.vpc_id
+  public_subnets      = module.vpc.public_subnets
+  alb_log_bucket      = local.alb_log_bucket
+  tags                = local.tags
 
   depends_on = [module.s3]
 }

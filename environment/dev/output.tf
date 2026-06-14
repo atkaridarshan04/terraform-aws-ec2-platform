@@ -1,3 +1,13 @@
+# ------- Route53 ---------
+output "zone_id" {
+  value = module.route53.zone_id
+}
+
+output "name_servers" {
+  value = module.route53.name_servers
+}
+
+
 # ------- VPC -------------
 output "vpc_id" {
   description = "VPC ID"
@@ -57,9 +67,14 @@ output "alb_dns_name" {
   value       = module.alb.alb_dns_name
 }
 
+output "alb_zone_id" {
+  description = "ALB Zone ID"
+  value       = module.alb.alb_zone_id
+}
+
 output "alb_sg_id" {
-    description = "Security group ID of ALB"
-    value = module.alb.security_group_id
+  description = "Security group ID of ALB"
+  value       = module.alb.security_group_id
 }
 
 # output "target_groups" {
@@ -80,8 +95,8 @@ output "db_sg_id" {
 }
 
 output "efs_sg_id" {
-    description = "EFS Security Group ID"
-    value = module.sg.efs_sg_id
+  description = "EFS Security Group ID"
+  value       = module.sg.efs_sg_id
 }
 
 
@@ -139,6 +154,27 @@ output "ec2_iam_role_name" {
   value       = module.iam.ec2_iam_role_name
 }
 
+# ---------- WAF ----------
+output "waf_web_acl_arn" {
+  description = "ARN of the WAF Web ACL protecting the ALB"
+  value       = module.waf.web_acl_arn
+}
+
+# ---------- ACM ----------
+output "acm_certificate_arn" {
+  description = "ACM Certificate ARN"
+  value       = module.acm.certificate_arn
+}
+
+output "acm_certificate_status" {
+  description = "Status of ACM Certificate"
+  value       = module.acm.acm_certificate_status
+}
+
+output "acm_validation_route53_record_fqdns" {
+  description = "Validation Route53 Record FQDNs"
+  value       = module.acm.acm_validation_route53_record_fqdns
+}
 
 # ---------- SSM ------------
 output "ssm_parameter_name" {
@@ -149,23 +185,23 @@ output "ssm_parameter_name" {
 
 # ---------- Logs ------------
 output "log_group_nginx_access_name" {
-  value = module.logs.log_group_nginx_access_name
+  value       = module.logs.log_group_nginx_access_name
   description = "Log group for Nginx Access Logs"
 }
 
 output "log_group_nginx_error_name" {
-  value = module.logs.log_group_nginx_error_name
+  value       = module.logs.log_group_nginx_error_name
   description = "Log group for Nginx Error Logs"
 }
 
 output "log_group_system_name" {
-  value = module.logs.log_group_system_name
+  value       = module.logs.log_group_system_name
   description = "Log group for system logs"
 }
 
 # ---------- S3 ------------
 output "alb_log_bucket" {
-  value = module.s3.alb_log_bucket_name
+  value       = module.s3.alb_log_bucket_name
   description = "ALB Log Bucket Name"
 }
 
@@ -265,12 +301,6 @@ output "dashboard_name" {
 output "dashboard_arn" {
   description = "ARN of the CloudWatch dashboard"
   value       = module.dashboard.dashboard_arn
-}
-
-# ---------- WAF ----------
-output "waf_web_acl_arn" {
-  description = "ARN of the WAF Web ACL protecting the ALB"
-  value       = module.waf.web_acl_arn
 }
 
 # ---------- SNS ----------

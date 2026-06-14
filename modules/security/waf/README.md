@@ -4,12 +4,14 @@ WAFv2 Regional Web ACL attached to the ALB.
 
 ## Rules (in evaluation order)
 
-| Rule                   | Action | Purpose                                         |
-|------------------------|--------|-------------------------------------------------|
-| Rate limit (1000/5min) | Block  | Protects against brute force and DDoS           |
-| `AWSManagedRulesCommonRuleSet` | Block | OWASP Top 10 common web exploits |
-| `AWSManagedRulesKnownBadInputsRuleSet` | Block | Known malicious input patterns |
-| `AWSManagedRulesSQLiRuleSet` | Block | SQL injection patterns |
+| Priority | Rule | Action | Purpose |
+|----------|------|--------|---------|
+| 0 | Rate limit (1000 req / 5 min) | Block | Brute force and DDoS flood protection |
+| 1 | `AWSManagedRulesCommonRuleSet` | Block | OWASP Top 10 — XSS, HTTP anomalies, scanner probes |
+| 2 | `AWSManagedRulesKnownBadInputsRuleSet` | Block | Log4j, Spring4Shell, and other known exploit patterns |
+| 3 | `AWSManagedRulesSQLiRuleSet` | Block | SQL injection patterns (critical — app uses PostgreSQL) |
+| 4 | `AWSManagedRulesLinuxRuleSet` | Block | Linux-specific exploits and LFI path traversal attempts |
+| 5 | `AWSManagedRulesAmazonIpReputationList` | Block | IPs on AWS threat intelligence lists (bots, scanners, TOR exits) |
 
 ## Logging
 

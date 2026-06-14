@@ -5,7 +5,7 @@ Launch template and Auto Scaling Group for the EC2 application tier.
 ## Key Configuration
 
 - **AMI:** Ubuntu (passed in via `ami_id`)
-- **Instance type:** `t3.micro` in dev, configurable in prod
+- **Instance type:** `t3.medium` (default in dev, configurable)
 - **Capacity:** min 1, desired 2, max 4
 - **Mixed instances policy:** 1 on-demand floor + spot (`t3.micro`, `t3a.micro`, `t3.small`) using `price-capacity-optimized`
 - **Health check:** ELB (ALB health check gates ASG scaling decisions)

@@ -3,7 +3,7 @@ module "alb" {
 
   name                       = "my-alb"
   enable_deletion_protection = false # `true` in production
-  
+
   vpc_id  = var.vpc_id
   subnets = var.public_subnets
 
@@ -16,13 +16,13 @@ module "alb" {
       description = "HTTP web traffic"
       cidr_ipv4   = "0.0.0.0/0"
     }
-    # all_https = {
-    #   from_port   = 443
-    #   to_port     = 443
-    #   ip_protocol = "tcp"
-    #   description = "HTTPS web traffic"
-    #   cidr_ipv4   = "0.0.0.0/0"
-    # }
+    all_https = {
+      from_port   = 443
+      to_port     = 443
+      ip_protocol = "tcp"
+      description = "HTTPS web traffic"
+      cidr_ipv4   = "0.0.0.0/0"
+    }
   }
   security_group_egress_rules = {
     all = {
@@ -37,42 +37,43 @@ module "alb" {
 
   listeners = {
 
-    http = {
+    # http = {
+    #   port     = 80
+    #   protocol = "HTTP"
+    #   forward = {
+    #     target_group_key = "app" # forwards to the `app` target group
+    #   }
+    # }
+
+    http-https-redirect = {
       port     = 80
       protocol = "HTTP"
-      forward = {
-        target_group_key = "app" # forwards to the `app` target group
+      redirect = {
+        port        = "443"
+        protocol    = "HTTPS"
+        status_code = "HTTP_301"
       }
     }
 
-    # ex-http-https-redirect = {
-    #   port     = 80
-    #   protocol = "HTTP"
-    #   redirect = {
-    #     port        = "443"
-    #     protocol    = "HTTPS"
-    #     status_code = "HTTP_301"
-    #   }
-    # }
+    https = {
+      port            = 443
+      protocol        = "HTTPS"
+      certificate_arn = var.acm_certificate_arn
 
-    # ex-https = {
-    #   port            = 443
-    #   protocol        = "HTTPS"
-    #   certificate_arn = "arn:aws:iam::123456789012:server-certificate/test_cert-123456789012"
+      ssl_policy = "ELBSecurityPolicy-TLS13-1-2-2021-06"
 
-    #   forward = {
-    #     target_group_key = "app"
-    #   }
-    # }
+      forward = {
+        target_group_key = "app"
+      }
+    }
   }
 
   target_groups = {
     app = {
-      name_prefix = "app"
-      protocol    = "HTTP"
-      port        = 80
-      target_type = "instance"
-      # target_id        = "i-0f6d38a07d50d080f"
+      name_prefix       = "app"
+      protocol          = "HTTP"
+      port              = 80
+      target_type       = "instance"
       create_attachment = false # There's nothing to attach here in this definition. The attachment happens in the ASG modul
 
       health_check = {

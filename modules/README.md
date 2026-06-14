@@ -8,7 +8,8 @@ Reusable Terraform modules for the high-availability stack. Each module is self-
 modules/
 ├── networking/
 │   ├── vpc/          # VPC, subnets (public/private/database), NAT gateway
-│   └── sg/           # Security groups for ALB, EC2 app, RDS, EFS
+│   ├── sg/           # Security groups for ALB, EC2 app, RDS, EFS
+│   └── route53/      # Hosted zone + A alias records (apex and www → ALB)
 ├── compute/
 │   ├── alb/          # Application Load Balancer, listeners, target groups
 │   ├── asg/          # Launch template + Auto Scaling Group
@@ -17,6 +18,7 @@ modules/
 │   ├── rds/          # PostgreSQL RDS instance
 │   └── dynamodb/     # DynamoDB table (PAY_PER_REQUEST)
 ├── security/
+│   ├── acm/          # ACM TLS certificate with Route53 DNS validation
 │   ├── waf/          # WAFv2 Web ACL attached to ALB
 │   ├── iam/          # EC2 IAM role and instance profile
 │   ├── secretsmanager/ # RDS password secret

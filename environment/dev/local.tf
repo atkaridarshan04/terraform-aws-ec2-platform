@@ -1,6 +1,8 @@
 data "aws_availability_zones" "available" {}
 
 locals {
+
+  domain_name   = "atkaridarshan.online"
   aws_region    = "ap-south-1"
   ami_id        = "ami-07a00cf47dbbc844c"
   instance_type = "t3.micro"

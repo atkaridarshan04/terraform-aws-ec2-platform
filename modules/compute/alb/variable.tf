@@ -17,3 +17,8 @@ variable "alb_log_bucket" {
   type        = string
   description = "S3 bucket for ALB logs"
 }
+
+variable "acm_certificate_arn" {
+  description = "ACM Certificate ARN"
+  type        = string
+}
