@@ -1,221 +1,31 @@
-# AWS High-Availability Web Stack with RDS, DynamoDB, EFS, WAF & Full Observability
+## Sucessfully Integrated Route53 and ACM
 
-A Terraform project that deploys a highly available web application stack on AWS with an Auto Scaling Group (ASG), Application Load Balancer (ALB), PostgreSQL RDS, DynamoDB, EFS shared storage, WAF, and full observability.
-
-## Architecture
-
-```
-Internet
-   │
-   ▼
-[WAF] (Regional Web ACL — rate limiting, SQLi, common exploits)
-   │
-   ▼
-[ALB] (public subnets, multi-AZ)
-   │
-   ▼
-[ASG – EC2 instances] (private subnets, nginx + psql client)
-   ├──► [RDS PostgreSQL]  (database subnets, multi-AZ)
-   ├──► [DynamoDB]        (managed NoSQL, PAY_PER_REQUEST)
-   └──► [EFS]             (shared filesystem, mounted at /mnt/efs, multi-AZ)
-   │
-   ▼
-[CloudWatch] (metrics, logs, alarms, dashboard)
-   │
-   ▼
-[SNS → Email] (critical alerts on ALARM + OK)
-```
-
-**Region:** `ap-south-1`
-
-### Components
-
-| Module | Description |
-|--------|-------------|
-| `networking/vpc` | VPC with public, private, and database subnet tiers across 2 AZs |
-| `networking/sg` | Security groups for ALB, app instances, RDS, and EFS |
-| `compute/alb` | Application Load Balancer with target groups and health check (`/health`) |
-| `compute/asg` | Launch template + Auto Scaling Group; EC2 instances bootstrapped via `user_data.tpl` |
-| `database/rds` | PostgreSQL 17 RDS instance in database subnets |
-| `database/dynamodb` | DynamoDB table (PAY_PER_REQUEST) with `user_id` hash key |
-| `security/waf` | WAFv2 Web ACL (rate limiting, CommonRuleSet, KnownBadInputs, SQLi) attached to ALB |
-| `security/iam` | EC2 IAM role with SSM, CloudWatch agent, Secrets Manager, DynamoDB, and EFS permissions |
-| `security/secretsmanager` | RDS password stored in Secrets Manager; fetched at boot, never in user_data |
-| `security/ssm` | CloudWatch agent config stored in SSM Parameter Store |
-| `storage/s3` | S3 buckets for ALB access logs and WAF logs |
-| `storage/efs` | EFS filesystem with mount targets per AZ and `infra-demo` access point |
-| `observability/logs` | CloudWatch log groups for nginx access, nginx error, and system logs |
-| `observability/alarms` | CloudWatch alarms for EC2, ALB, RDS, and DynamoDB — all wired to SNS |
-| `observability/notifications` | SNS topic with CloudWatch publish policy + email subscriptions |
-| `observability/dashboard` | Single-pane CloudWatch dashboard (14 widgets across EC2, ALB, RDS, DynamoDB) |
-
-## Project Structure
-
-```
-ha-rds-deployment/
-├── bootstrap/                  # One-time setup: creates S3 bucket for Terraform state
-├── environment/
-│   ├── dev/                    # Dev environment root module
-│   └── prod/                   # Prod environment root module (empty)
-├── modules/
-│   ├── networking/
-│   │   ├── vpc/
-│   │   └── sg/
-│   ├── compute/
-│   │   ├── alb/
-│   │   ├── asg/
-│   │   └── ec2/                # Standalone EC2 module (currently unused)
-│   ├── database/
-│   │   ├── rds/
-│   │   └── dynamodb/
-│   ├── security/
-│   │   ├── waf/
-│   │   ├── iam/
-│   │   ├── secretsmanager/
-│   │   └── ssm/
-│   ├── storage/
-│   │   ├── s3/
-│   │   └── efs/
-│   └── observability/
-│       ├── logs/
-│       ├── alarms/
-│       ├── notifications/
-│       └── dashboard/
-├── docs/                       # Architecture and operational documentation
-├── assets/                     # Screenshots
-├── test.sh                     # Instance validation script (run on EC2 after deploy)
-└── user_data.tpl               # EC2 bootstrap script (Terraform template)
-```
-
-## Bootstrap (First-Time Setup)
-
-The `bootstrap/` directory creates the S3 bucket used for remote Terraform state. Run this once before deploying any environment.
+1. Terraform Apply
 
 ```bash
-cd bootstrap
-terraform init
-terraform apply
-```
-
-Note the output bucket name — add it to the environment's `backend.tf`.
-
-## Deployment
-
-```bash
-cd environment/dev
-terraform init
 terraform plan
+terraform validate
 terraform apply
 ```
 
-After apply, confirm the SNS email subscriptions — both addresses in `local.email_addresses` will receive a confirmation email from AWS. Alarms will not deliver notifications until confirmed.
+2. Change the Nameservers in Godaddy to the ones provided by Route53
 
-### Key Outputs
+- Head to Route53 and check the nameservers for your domain
+  ![Route53_Nameservers](assets/route53/route53_aws_console.png)
+- Now head to Godaddy and change the nameservers to the ones provided by Route53
+  ![Godaddy_Nameservers](assets/route53/godaddy_ns_change.png)
 
-| Output | Description |
-|--------|-------------|
-| `alb_dns_name` | DNS name to reach the application |
-| `db_instance_endpoint` | RDS connection endpoint |
-| `asg_name` | Auto Scaling Group name |
-| `launch_template_id` | EC2 launch template ID |
-| `waf_web_acl_arn` | WAF Web ACL ARN attached to the ALB |
-| `sns_critical_alerts_topic_arn` | SNS topic ARN for alarm notifications |
-
-## EC2 Bootstrap (`user_data.tpl`)
-
-Each EC2 instance runs a bootstrap script on first launch that:
-
-1. Installs `nginx`, `postgresql-client`, `nfs-common`, `curl`, `unzip`, and AWS CLI v2
-2. Adds the `cwagent` user to the `adm` group (required to read nginx + syslog files)
-3. Fetches the CloudWatch agent config from SSM and starts the agent
-4. Fetches IMDSv2 instance identity (used by EFS, DynamoDB, and the status page)
-5. Mounts EFS at `/mnt/efs` and writes a per-instance health file to `/mnt/efs/infra-demo/shared/`
-6. Fetches the DB password from Secrets Manager at boot time (never stored in the launch template)
-7. Waits up to 5 minutes for RDS to be reachable (retries every 15s); creates `health_check` table and upserts the instance hostname
-8. Writes a health-check item to DynamoDB (`hc-{hostname}` key)
-9. Serves an HTML status page at port 80 showing EFS, RDS, and DynamoDB connection status, hostname, private IP, and active server/item counts
-
-## Security
-
-| Control | Detail |
-|---------|--------|
-| WAF | Rate limiting (1000 req/5 min), CommonRuleSet, KnownBadInputsRuleSet, SQLiRuleSet |
-| WAF logs | All requests logged to S3 (`aws-waf-logs-*`); `authorization` and `cookie` headers redacted |
-| Secrets | RDS password in Secrets Manager; EC2 role scoped to that specific secret ARN only |
-| IMDSv2 | Enforced on all instances (`http_tokens = required`, hop limit = 1) |
-| Encryption | EBS volumes encrypted; EFS encrypted at rest; WAF log bucket encrypted (AES256) |
-| SSM | No SSH required; Session Manager enabled via `AmazonSSMManagedInstanceCore` |
-| IAM | Least-privilege inline policies: scoped to specific secret ARN, DynamoDB table ARN, and EFS ARN |
-
-## Observability
-
-| Resource | Detail |
-|----------|--------|
-| CloudWatch agent | Memory, disk (ext4), swap, CPU iowait, network, processes |
-| Log groups | `/aws/ec2/nginx/access` (30d), `/aws/ec2/nginx/error` (90d), `/aws/ec2/system` (90d) |
-| Alarms | 12 alarms across EC2/ASG, ALB, RDS, and DynamoDB — all send to SNS on ALARM and OK |
-| SNS | `dev-critical-alerts` topic; email subscriptions require manual confirmation |
-| Dashboard | `ha-rds-deployment` — 14 widgets: EC2 CPU/memory/disk, ALB requests/hosts/latency, RDS CPU/connections/storage, DynamoDB throttles/latency/errors |
-
-See `docs/` for detailed documentation on each component.
-
-## Instance Validation
-
-The stack is self-validating — each instance runs the bootstrap script on launch and serves a status page at the ALB DNS showing DB connection status, hostname, and active server count. No external validation is required under normal conditions.
-
-If something looks wrong (log streams missing, alarms in `INSUFFICIENT_DATA`, DB status failing on the web page), connect to an instance via SSM and run `test.sh` to diagnose.
-
-**Connect to an instance:**
+3. Check whether the nameservers have been updated
 
 ```bash
-# Get an instance ID from the ASG
-aws autoscaling describe-auto-scaling-groups \
-  --auto-scaling-group-names <asg_name> \
-  --region ap-south-1 \
-  --query 'AutoScalingGroups[0].Instances[*].InstanceId' \
-  --output table
-
-# Start a session
-aws ssm start-session --target <instance-id> --region ap-south-1
+dig NS <your domain>
 ```
 
-**Run the validation script:**
+4. After terraform apply, check the ACM certificate status
 
 ```bash
-# Inside the SSM session
-sudo bash /home/ubuntu/test.sh
+aws acm describe-certificate --certificate-arn <your certificate arn>
 ```
 
-Or upload and run in one step from your local machine:
-
-```bash
-aws ssm send-command \
-  --instance-ids <instance-id> \
-  --document-name "AWS-RunShellScript" \
-  --parameters commands=["sudo bash /home/ubuntu/test.sh"] \
-  --region ap-south-1 \
-  --query 'Command.CommandId' \
-  --output text
-
-# Then check the output
-aws ssm get-command-invocation \
-  --command-id <command-id> \
-  --instance-id <instance-id> \
-  --region ap-south-1 \
-  --query 'StandardOutputContent' \
-  --output text
-```
-
-`test.sh` validates: AWS CLI, IMDSv2, Secrets Manager access, EFS mount + read/write, RDS connectivity, DynamoDB PutItem, nginx, CloudWatch agent, SSM agent, and log shipping.
-
-## Screenshots
-
-| Terraform Output | Web Page |
-|-----------------|----------|
-| ![tf_output](assets/tf_output.png) | ![web](assets/web.png) |
-
-## Requirements
-
-- Terraform >= 1.0
-- AWS credentials configured (`~/.aws/credentials` or environment variables)
-- S3 bucket for remote state (created by `bootstrap/`)
+Also you can head to the `https://<your-domain>` to verify the project working and certificate status.
+![Web Cert Status](assets/route53/valid_ssl_cert.png)

@@ -4,9 +4,9 @@ module "vpc" {
   name = "my-vpc"
   cidr = var.vpc_cidr
 
-  azs              = var.azs
-  public_subnets   = [for i in range(length(var.azs)) : cidrsubnet(var.vpc_cidr, 8, i)]
-  private_subnets  = [for i in range(length(var.azs)) : cidrsubnet(var.vpc_cidr, 8, i + 10)]
+  azs            = var.azs
+  public_subnets = [for i in range(length(var.azs)) : cidrsubnet(var.vpc_cidr, 8, i)]
+  # private_subnets  = [for i in range(length(var.azs)) : cidrsubnet(var.vpc_cidr, 8, i + 10)]
   # database_subnets = [for i in range(length(var.azs)) : cidrsubnet(var.vpc_cidr, 8, i + 6)]
 
   create_database_subnet_group = true

@@ -13,10 +13,10 @@ output "public_subnets" {
   value       = module.vpc.public_subnets
 }
 
-output "private_subnets" {
-  description = "PRIVATE SUBNET IDs"
-  value       = module.vpc.private_subnets
-}
+# output "private_subnets" {
+#   description = "PRIVATE SUBNET IDs"
+#   value       = module.vpc.private_subnets
+# }
 
 output "azs" {
   description = "Available Availability Zones"

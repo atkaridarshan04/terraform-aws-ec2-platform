@@ -19,6 +19,11 @@ output "alb_dns_name" {
   value       = module.alb.dns_name
 }
 
+output "alb_zone_id" {
+  description = "ALB Zone ID"
+  value       = module.alb.zone_id
+}
+
 # -----------------------
 # Target Group(s)
 

@@ -1,5 +1,13 @@
 # ── Networking ─────────────────────────────────────────────────────────────
 
+module "route53" {
+  source       = "../../modules/networking/route53"
+  domain_name  = local.domain_name
+  alb_dns_name = module.alb.alb_dns_name
+  alb_zone_id  = module.alb.alb_zone_id
+  tags         = local.tags
+}
+
 module "vpc" {
   source   = "../../modules/networking/vpc"
   vpc_cidr = local.vpc_cidr
@@ -8,14 +16,19 @@ module "vpc" {
 }
 
 module "sg" {
-  source    = "../../modules/networking/sg"
-  vpc_id    = module.vpc.vpc_id
+  source = "../../modules/networking/sg"
+  vpc_id = module.vpc.vpc_id
   # alb_sg_id = module.alb.security_group_id
-  tags      = local.tags
+  tags = local.tags
 }
 
 # ── Security ────────────────────────────────────────────────────────────────
-
+module "acm" {
+  source          = "../../modules/security/acm"
+  domain_name     = local.domain_name
+  route53_zone_id = module.route53.zone_id
+  tags            = local.tags
+}
 # module "secrets" {
 #   source      = "../../modules/security/secretsmanager"
 #   db_password = var.db_password
@@ -53,25 +66,26 @@ module "s3" {
   tags           = local.tags
 }
 
-module "efs" {
-  source          = "../../modules/storage/efs"
-  azs             = local.azs
-  private_subnets = module.vpc.public_subnets
-  efs_sg_id       = module.sg.efs_sg_id
-  tags            = local.tags
-}
+# module "efs" {
+#   source          = "../../modules/storage/efs"
+#   azs             = local.azs
+#   private_subnets = module.vpc.public_subnets
+#   efs_sg_id       = module.sg.efs_sg_id
+#   tags            = local.tags
+# }
 
 # ── Compute ─────────────────────────────────────────────────────────────────
 
-# module "alb" {
-#   source         = "../../modules/compute/alb"
-#   vpc_id         = module.vpc.vpc_id
-#   public_subnets = module.vpc.public_subnets
-#   alb_log_bucket = local.alb_log_bucket
-#   tags           = local.tags
+module "alb" {
+  source              = "../../modules/compute/alb"
+  acm_certificate_arn = module.acm.certificate_arn
+  vpc_id              = module.vpc.vpc_id
+  public_subnets      = module.vpc.public_subnets
+  alb_log_bucket      = local.alb_log_bucket
+  tags                = local.tags
 
-#   depends_on = [module.s3]
-# }
+  depends_on = [module.s3]
+}
 
 module "asg" {
   source            = "../../modules/compute/asg"
@@ -79,14 +93,14 @@ module "asg" {
   ami_id            = local.ami_id
   instance_type     = "t3.medium"
   sg_id             = module.sg.app_sg_id
-  # alb_target_groups = module.alb.target_groups
+  alb_target_groups = module.alb.target_groups
   # db_host                       = module.rds.db_instance_endpoint
   # db_secret_name                = module.secrets.secret_name
   aws_region                    = local.aws_region
   dynamodb_table_name           = local.dynamodb_table_name
   ec2_iam_role_name             = module.iam.ec2_iam_role_name
   ec2_iam_instance_profile_name = module.iam.ec2_iam_instance_profile_name
-  efs_id                        = module.efs.id
+  # efs_id                        = module.efs.id
 
   tags = local.tags
 }

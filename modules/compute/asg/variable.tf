@@ -23,10 +23,10 @@ variable "sg_id" {
   description = "Security Group ID to attach to EC2"
 }
 
-# variable "alb_target_groups" {
-#   type        = map(object({ arn = string }))
-#   description = "ALB Target Group ARN to attach to ASG"
-# }
+variable "alb_target_groups" {
+  type        = map(object({ arn = string }))
+  description = "ALB Target Group ARN to attach to ASG"
+}
 
 # variable "db_host" {
 #   type        = string
@@ -58,7 +58,7 @@ variable "dynamodb_table_name" {
   description = "DynamoDB table name, passed to user_data for connection test"
 }
 
-variable "efs_id" {
-  description = "The ID that identifies the file system (e.g., `fs-ccfc0d65`)"
-  type        = string
-}
+# variable "efs_id" {
+#   description = "The ID that identifies the file system (e.g., `fs-ccfc0d65`)"
+#   type        = string
+# }

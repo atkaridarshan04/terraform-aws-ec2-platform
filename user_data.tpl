@@ -18,32 +18,6 @@ IMDS_TOKEN=$(curl -sf -X PUT "http://169.254.169.254/latest/api/token" \
 INSTANCE_ID=$(curl -sf -H "X-aws-ec2-metadata-token: $IMDS_TOKEN" \
   http://169.254.169.254/latest/meta-data/instance-id 2>/dev/null || echo "unknown")
 
-# ── EFS ─────────────────────────────────────────────────────────────────────
-EFS_STATUS="FAILED"
-EFS_FILE_COUNT="N/A"
-
-echo "Testing EFS connectivity..."
-
-mkdir -p /mnt/efs
-
-if mount -t nfs4 \
-    -o nfsvers=4.1 \
-    "${efs_id}.efs.${aws_region}.amazonaws.com:/" \
-    /mnt/efs 2>/tmp/efs_mount.log; then
-
-  EFS_STATUS="SUCCESS"
-  mkdir -p /mnt/efs/infra-demo/shared || true
-
-  cat > /mnt/efs/infra-demo/shared/$(hostname).txt <<EOF
-Hostname:    $(hostname)
-Instance ID: $INSTANCE_ID
-Timestamp:   $(date -u +%Y-%m-%dT%H:%M:%SZ)
-EOF
-  EFS_FILE_COUNT=$(find /mnt/efs/infra-demo/shared -type f | wc -l) || true
-else
-  echo "EFS mount failed — see /tmp/efs_mount.log"
-fi
-
 # ── DynamoDB ─────────────────────────────────────────────────────────────────
 DYNAMO_TABLE="${dynamodb_table_name}"
 DYNAMO_STATUS="FAILED"
@@ -81,15 +55,6 @@ cat >/var/www/html/index.html <<HTML
 </head>
 <body style="font-family: Arial; margin: 40px;">
     <h1>Hello World!</h1>
-
-    <h2>EFS Connection Test</h2>
-    <p><strong>EFS File System ID:</strong> ${efs_id}</p>
-    <p><strong>EFS Status:</strong> $EFS_STATUS</p>
-    <p><strong>Total Files in Shared Directory:</strong> $EFS_FILE_COUNT</p>
-    <h3>Files Stored in EFS</h3>
-    <pre>$(ls -1 /mnt/efs/infra-demo/shared 2>/dev/null || echo "No files found")</pre>
-    <pre>$(cat /mnt/efs/infra-demo/shared/*.txt 2>/dev/null || echo "No files found")</pre>
-
     <hr>
 
     <h2>DynamoDB Connection Test</h2>
@@ -119,11 +84,6 @@ server {
 
     location / {
         try_files \$uri \$uri/ =404;
-    }
-
-    location /efs {
-        alias /mnt/efs/infra-demo/shared/;
-        autoindex on;
     }
 
     location /health {

@@ -9,10 +9,10 @@ output "public_subnets" {
   value       = module.vpc.public_subnets
 }
 
-output "private_subnets" {
-  description = "PRIVATE SUBNET IDs"
-  value       = module.vpc.private_subnets
-}
+# output "private_subnets" {
+#   description = "PRIVATE SUBNET IDs"
+#   value       = module.vpc.private_subnets
+# }
 
 # output "database_subnet_group" {
 #   description = "Database Subnet Group"
@@ -43,20 +43,20 @@ output "launch_template_latest_version" {
 
 
 # ---------- ALB -------------
-# output "alb_arn" {
-#   description = "The ID and ARN of the load balancer we created"
-#   value       = module.alb.alb_arn
-# }
+output "alb_arn" {
+  description = "The ID and ARN of the load balancer we created"
+  value       = module.alb.alb_arn
+}
 
-# output "alb_arn_suffix" {
-#   description = "ARN suffix of our load balancer - can be used with CloudWatch"
-#   value       = module.alb.alb_arn_suffix
-# }
+output "alb_arn_suffix" {
+  description = "ARN suffix of our load balancer - can be used with CloudWatch"
+  value       = module.alb.alb_arn_suffix
+}
 
-# output "alb_dns_name" {
-#   description = "The DNS name of the load balancer"
-#   value       = module.alb.alb_dns_name
-# }
+output "alb_dns_name" {
+  description = "The DNS name of the load balancer"
+  value       = module.alb.alb_dns_name
+}
 
 # output "target_groups" {
 #   description = "Map of target groups created and their attributes"
@@ -76,8 +76,8 @@ output "app_security_group_id" {
 # }
 
 output "efs_sg_id" {
-    description = "EFS Security Group ID"
-    value = module.sg.efs_sg_id
+  description = "EFS Security Group ID"
+  value       = module.sg.efs_sg_id
 }
 
 
@@ -161,22 +161,22 @@ output "ec2_iam_role_name" {
 
 # ---------- S3 ------------
 output "alb_log_bucket" {
-  value = module.s3.alb_log_bucket_name
+  value       = module.s3.alb_log_bucket_name
   description = "ALB Log Bucket Name"
 }
 
 # ---------- EFS ------------
 # File System
 
-output "arn" {
-  description = "Amazon Resource Name of the file system"
-  value       = module.efs.arn
-}
+# output "arn" {
+#   description = "Amazon Resource Name of the file system"
+#   value       = module.efs.arn
+# }
 
-output "id" {
-  description = "The ID that identifies the file system (e.g., `fs-ccfc0d65`)"
-  value       = module.efs.id
-}
+# output "id" {
+#   description = "The ID that identifies the file system (e.g., `fs-ccfc0d65`)"
+#   value       = module.efs.id
+# }
 
 # Mount Target(s)
 # output "mount_targets" {
@@ -185,10 +185,10 @@ output "id" {
 # }
 
 # Access Point(s)
-output "access_points" {
-  description = "Map of access points created and their attributes"
-  value       = module.efs.access_points
-}
+# output "access_points" {
+#   description = "Map of access points created and their attributes"
+#   value       = module.efs.access_points
+# }
 
 
 # ---------- Alarms ----------

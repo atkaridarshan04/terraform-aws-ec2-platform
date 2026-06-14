@@ -12,12 +12,12 @@ module "asg" {
   vpc_zone_identifier       = var.private_subnets
 
   # Attaches the ASG to the ALB target group for health checks.
-  # traffic_source_attachments = {
-  #   app-alb = {
-  #     traffic_source_identifier = var.alb_target_groups["app"].arn
-  #     traffic_source_type       = "elbv2" # default
-  #   }
-  # }
+  traffic_source_attachments = {
+    app-alb = {
+      traffic_source_identifier = var.alb_target_groups["app"].arn
+      traffic_source_type       = "elbv2" # default
+    }
+  }
 
   # Lifecycle hook pauses an instance during `Launch` or `Termination` before continuing.
   initial_lifecycle_hooks = [
@@ -60,9 +60,8 @@ module "asg" {
   user_data = base64encode(templatefile("${path.module}/../../../user_data.tpl", {
     aws_region          = var.aws_region
     dynamodb_table_name = var.dynamodb_table_name
-    efs_id              = var.efs_id
   }))
-  ebs_optimized     = true
+  ebs_optimized = true
   # enable_monitoring = true
 
   # IAM role & instance profile
@@ -145,10 +144,10 @@ module "asg" {
 
   network_interfaces = [
     {
-      delete_on_termination = true
-      description           = "eth0" # Primary network interface. Required.
-      device_index          = 0
-      security_groups       = [var.sg_id]
+      delete_on_termination       = true
+      description                 = "eth0" # Primary network interface. Required.
+      device_index                = 0
+      security_groups             = [var.sg_id]
       associate_public_ip_address = true # Associate public IP address with the instance.
     },
     # {
