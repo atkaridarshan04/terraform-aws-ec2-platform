@@ -111,6 +111,16 @@ Note the output bucket name — add it to the environment's `backend.tf`.
 
 ## Deployment
 
+### 0. Create your tfvars file
+
+`terraform.tfvars` is gitignored. Copy the example and fill in your value:
+
+```bash
+cd environment/dev
+cp terraform.tfvars.example terraform.tfvars
+# then edit terraform.tfvars and set db_password
+```
+
 ### 1. Deploy with Terraform
 
 ```bash

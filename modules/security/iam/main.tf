@@ -2,7 +2,7 @@ module "ec2_iam_role" {
   source  = "terraform-aws-modules/iam/aws//modules/iam-role"
   version = "6.6.1"
 
-  name                    = "my-ec2-application-role"
+  name                    = "${var.tags.Project}-${var.tags.Environment}-ec2-role"
   create_instance_profile = true
 
   trust_policy_permissions = {

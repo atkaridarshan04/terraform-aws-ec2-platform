@@ -2,8 +2,8 @@ module "efs" {
   source  = "terraform-aws-modules/efs/aws"
   version = "~> 2.0"
 
-  name           = "my-efs"
-  creation_token = "my-efs-token"
+  name           = "${var.tags.Project}-${var.tags.Environment}-efs"
+  creation_token = "${var.tags.Project}-${var.tags.Environment}-efs"
   encrypted      = true
 
   # Disable the default restrictive resource policy — the module otherwise attaches a policy

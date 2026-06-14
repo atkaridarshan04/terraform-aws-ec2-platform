@@ -2,7 +2,7 @@ module "app_sg" {
   source  = "terraform-aws-modules/security-group/aws"
   version = "6.0.0"
 
-  name        = "app-sg"
+  name        = "${var.tags.Project}-${var.tags.Environment}-app-sg"
   description = "Example security group"
   vpc_id      = var.vpc_id
 
@@ -53,7 +53,7 @@ module "db_sg" {
   source  = "terraform-aws-modules/security-group/aws"
   version = "6.0.0"
 
-  name        = "postgres-sg"
+  name        = "${var.tags.Project}-${var.tags.Environment}-postgres-sg"
   description = "PostgreSQL security group"
   vpc_id      = var.vpc_id
 
@@ -81,7 +81,7 @@ module "efs_sg" {
   source  = "terraform-aws-modules/security-group/aws"
   version = "6.0.0"
 
-  name        = "efs-sg"
+  name        = "${var.tags.Project}-${var.tags.Environment}-efs-sg"
   description = "Security group for EFS mount targets"
   vpc_id      = var.vpc_id
 

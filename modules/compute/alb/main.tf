@@ -1,7 +1,7 @@
 module "alb" {
   source = "terraform-aws-modules/alb/aws"
 
-  name                       = "my-alb"
+  name                       = "${var.tags.Project}-${var.tags.Environment}-alb"
   enable_deletion_protection = false # `true` in production
 
   vpc_id  = var.vpc_id

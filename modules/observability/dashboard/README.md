@@ -1,6 +1,6 @@
 # observability/dashboard
 
-Single CloudWatch dashboard (`ha-rds-deployment`) covering all four layers of the stack.
+Single CloudWatch dashboard covering all four layers of the stack. The dashboard name is derived from `tags.Project` and `tags.Environment` (e.g. `high-availability-infra-dev`).
 
 See [`docs/cloudwatch-dashboard.md`](../../../docs/cloudwatch-dashboard.md) for the full layout, widget reference, and viewing instructions.
 

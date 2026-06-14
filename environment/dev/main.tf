@@ -93,7 +93,7 @@ module "asg" {
   source                        = "../../modules/compute/asg"
   private_subnets               = module.vpc.private_subnets
   ami_id                        = local.ami_id
-  instance_type                 = "t3.medium"
+  instance_type                 = local.instance_type
   sg_id                         = module.sg.app_sg_id
   alb_target_groups             = module.alb.target_groups
   db_host                       = module.rds.db_instance_endpoint
@@ -160,6 +160,7 @@ module "dashboard" {
   rds_instance_identifier = local.rds_db_identifier
   dynamodb_table_name     = local.dynamodb_table_name
   aws_region              = local.aws_region
+  tags                    = local.tags
 }
 
 # ── Commented out ─────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@ module "asg" {
   source = "terraform-aws-modules/autoscaling/aws"
 
   # Autoscaling group
-  name = "example-asg"
+  name = "${var.tags.Project}-${var.tags.Environment}-asg"
 
   min_size                  = 1
   max_size                  = 4
@@ -51,8 +51,8 @@ module "asg" {
   }
 
   # Launch template
-  launch_template_name        = "example-asg"
-  launch_template_description = "Launch template example"
+  launch_template_name        = "${var.tags.Project}-${var.tags.Environment}-lt"
+  launch_template_description = "Launch template for ${var.tags.Project} ${var.tags.Environment}"
   update_default_version      = true
 
   image_id      = var.ami_id

@@ -1,5 +1,5 @@
 resource "aws_cloudwatch_dashboard" "main" {
-  dashboard_name = "ha-rds-deployment"
+  dashboard_name = "${var.tags.Project}-${var.tags.Environment}"
 
   dashboard_body = jsonencode({
     widgets = [

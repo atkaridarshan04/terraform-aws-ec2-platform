@@ -1,7 +1,7 @@
 module "vpc" {
   source = "terraform-aws-modules/vpc/aws"
 
-  name = "my-vpc"
+  name = "${var.tags.Project}-${var.tags.Environment}-vpc"
   cidr = var.vpc_cidr
 
   azs              = var.azs
