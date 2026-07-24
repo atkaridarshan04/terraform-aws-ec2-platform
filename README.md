@@ -20,32 +20,20 @@ WAF, Route53 DNS, ACM TLS, and full CloudWatch observability.
 
 ## Architecture
 
-```
-Internet
-   │
-   ▼
-[Route53]     DNS — apex + www A alias records → ALB
-   │
-   ▼
-[ACM]         TLS certificate, DNS-validated via Route53
-   │
-   ▼
-[WAF]         Regional Web ACL — rate limiting, SQLi, common exploits
-   │
-   ▼
-[ALB]         Public subnets, multi-AZ, HTTP → HTTPS redirect, HTTPS:443
-   │
-   ▼
-[ASG / EC2]   Private subnets — nginx + psql client
-   ├──► [RDS PostgreSQL]   Database subnets, multi-AZ
-   ├──► [DynamoDB]         PAY_PER_REQUEST
-   └──► [EFS]              Shared filesystem, /mnt/efs
-   │
-   ▼
-[CloudWatch]  Metrics, logs, alarms, dashboard
-   │
-   ▼
-[SNS → Email] Alerts on ALARM and OK transitions
+```mermaid
+flowchart TD
+    Internet(["Internet"]) --> Route53["Route53<br/>DNS — apex + www A alias records → ALB"]
+    Route53 --> ACM["ACM<br/>TLS certificate, DNS-validated via Route53"]
+    ACM --> WAF["WAF<br/>Regional Web ACL — rate limiting, SQLi, common exploits"]
+    WAF --> ALB["ALB<br/>Public subnets, multi-AZ, HTTP → HTTPS redirect, HTTPS:443"]
+    ALB --> ASG["ASG / EC2<br/>Private subnets — nginx + psql client"]
+
+    ASG --> RDS["RDS PostgreSQL<br/>Database subnets, multi-AZ"]
+    ASG --> DDB["DynamoDB<br/>PAY_PER_REQUEST"]
+    ASG --> EFS["EFS<br/>Shared filesystem, /mnt/efs"]
+
+    ASG --> CW["CloudWatch<br/>Metrics, logs, alarms, dashboard"]
+    CW --> SNS["SNS → Email<br/>Alerts on ALARM and OK transitions"]
 ```
 
 ---

@@ -2,14 +2,10 @@
 
 ## Overview
 
-```
-CloudWatch Alarm (ALARM state)
-        │
-        ▼
-  SNS Topic (critical-alerts)
-        │
-        ▼
-  Email Subscribers
+```mermaid
+flowchart TD
+    A["CloudWatch Alarm (ALARM state)"] --> B["SNS Topic (critical-alerts)"]
+    B --> C["Email Subscribers"]
 ```
 
 ---

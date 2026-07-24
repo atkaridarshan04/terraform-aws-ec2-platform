@@ -17,6 +17,8 @@ WAFv2 Regional Web ACL attached to the ALB.
 
 All requests (allow and block) are logged to the WAF S3 bucket (`aws-waf-logs-*`). The `authorization` and `cookie` headers are redacted from logs.
 
+See [waf.md](../../../docs/waf.md) for why the rules are ordered this way and why those headers are redacted.
+
 ## Inputs
 
 | Variable            | Description                        |

@@ -10,28 +10,19 @@ Two pieces of information are needed to connect to RDS from EC2: the **host endp
 
 The RDS endpoint is an output of the `rds` module, which reads it from the deployed instance:
 
-```
-modules/database/rds/main.tf
-  └── module "db" (terraform-aws-modules/rds)
-        └── outputs: db_instance_endpoint  ("postgres-db.xxxx.ap-south-1.rds.amazonaws.com:5432")
+```mermaid
+flowchart LR
+    A["modules/database/rds/main.tf<br/>module db (terraform-aws-modules/rds)"] -->|"output: db_instance_endpoint"| B["postgres-db.xxxx.ap-south-1.rds.amazonaws.com:5432"]
 ```
 
 ### How it reaches EC2
 
 Terraform injects it into the launch template at `apply` time via `templatefile()`:
 
-```
-environment/dev/main.tf
-  └── module "asg"
-        └── db_host = module.rds.db_instance_endpoint
-              │
-              ▼
-        modules/compute/asg/main.tf
-              └── templatefile("user_data.tpl", { db_host = var.db_host, ... })
-                    │
-                    ▼
-              user_data.tpl
-                    └── DB_HOST_RAW="${db_host}"   ← substituted at plan/apply
+```mermaid
+flowchart TD
+    A["environment/dev/main.tf<br/>module asg"] -->|"db_host = module.rds.db_instance_endpoint"| B["modules/compute/asg/main.tf"]
+    B -->|"templatefile(user_data.tpl, { db_host = var.db_host, ... })"| C["user_data.tpl<br/>DB_HOST_RAW=&quot;${db_host}&quot;<br/>(substituted at plan/apply)"]
 ```
 
 ### Why this approach is fine
@@ -46,23 +37,19 @@ The endpoint is not sensitive — it's just a DNS name resolvable only inside th
 
 The password is provided by you at `terraform apply` time via `terraform.tfvars` (gitignored):
 
-```
-environment/dev/terraform.tfvars   ← gitignored by *.tfvars rule, never committed
-  └── db_password = "..."
-        │
-        ▼
-  var.db_password  (environment/dev/variables.tf, marked sensitive = true)
+```mermaid
+flowchart TD
+    A["environment/dev/terraform.tfvars<br/>(gitignored by *.tfvars rule, never committed)"] -->|"db_password = ..."| B["var.db_password<br/>(environment/dev/variables.tf, sensitive = true)"]
 ```
 
 ### How it's stored — Secrets Manager
 
 Terraform creates a Secrets Manager secret from that value:
 
-```
-modules/security/secretsmanager/main.tf
-  └── aws_secretsmanager_secret         → "{tags.Project}/{tags.Environment}/db-password"
-  │                                        (e.g. "high-availability-infra/dev/db-password")
-  └── aws_secretsmanager_secret_version → stores the plaintext value
+```mermaid
+flowchart TD
+    A["modules/security/secretsmanager/main.tf"] --> B["aws_secretsmanager_secret<br/>&quot;{tags.Project}/{tags.Environment}/db-password&quot;<br/>e.g. high-availability-infra/dev/db-password"]
+    B --> C["aws_secretsmanager_secret_version<br/>stores the plaintext value"]
 ```
 
 The same value is also passed directly to RDS (`password_wo = var.db_password`) since RDS needs it at creation time. After that, the source of truth is Secrets Manager.
@@ -103,20 +90,14 @@ It can only read that one specific secret — not all secrets in the account.
 
 ## End-to-End Summary
 
-```
-terraform.tfvars (gitignored)
-  │
-  ├──▶ module.rds         → RDS created with this password
-  └──▶ module.secrets     → password stored in Secrets Manager ("{project}/{env}/db-password")
-                                │
-                                └──▶ module.iam  → EC2 role gets GetSecretValue on that ARN
-                                                        │
-                                                        ▼
-                                              EC2 boot (user_data.tpl)
-                                                aws secretsmanager get-secret-value
-                                                        │
-                                                        ▼
-                                              PGPASSWORD=$DB_PASS psql ...
+```mermaid
+flowchart TD
+    TFV["terraform.tfvars (gitignored)"] --> RDS["module.rds<br/>RDS created with this password"]
+    TFV --> SECRETS["module.secrets<br/>password stored in Secrets Manager<br/>({project}/{env}/db-password)"]
+    SECRETS --> IAMR["module.iam<br/>EC2 role gets GetSecretValue on that ARN"]
+    IAMR --> BOOT["EC2 boot (user_data.tpl)"]
+    BOOT --> FETCH["aws secretsmanager get-secret-value"]
+    FETCH --> CONN["PGPASSWORD=$DB_PASS psql ..."]
 ```
 
 ## What Never Happens

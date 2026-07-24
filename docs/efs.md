@@ -8,39 +8,31 @@ Amazon EFS is a managed NFS file system. Unlike EBS (attached to one instance) o
 
 ## How the Pieces Connect
 
+```mermaid
+flowchart TD
+    subgraph VPC["VPC (10.0.0.0/16)"]
+        subgraph AZa["ap-south-1a — private-subnet-1a"]
+            EC2a["EC2 (ASG)<br/>[app-sg]"]
+            MTa["EFS Mount Target AZ-a<br/>[efs-sg]"]
+            EC2a -->|"NFS (TCP 2049)"| MTa
+        end
+        subgraph AZb["ap-south-1b — private-subnet-1b"]
+            EC2b["EC2 (ASG)<br/>[app-sg]"]
+            MTb["EFS Mount Target AZ-b<br/>[efs-sg]"]
+            EC2b -->|"NFS (TCP 2049)"| MTb
+        end
+    end
+    MTa --> EFS["EFS File System (fs-xxxxxxxx)<br/>/infra-demo/shared/<br/>├── ip-10-0-1-5.txt<br/>└── ip-10-0-2-8.txt"]
+    MTb --> EFS
 ```
-                        VPC (10.0.0.0/16)
-                               │
-           ┌───────────────────┴───────────────────┐
-           │  ap-south-1a                          │  ap-south-1b
-           │                                       │
-           │  private-subnet-1a                    │  private-subnet-1b
-           │  ┌──────────────┐                     │  ┌──────────────┐
-           │  │  EC2 (ASG)   │                     │  │  EC2 (ASG)   │
-           │  │  [app-sg]    │                     │  │  [app-sg]    │
-           │  └──────┬───────┘                     │  └──────┬───────┘
-           │         │ NFS (TCP 2049)               │         │ NFS (TCP 2049)
-           │  ┌──────▼───────┐                     │  ┌──────▼───────┐
-           │  │ EFS Mount    │                     │  │ EFS Mount    │
-           │  │ Target AZ-a  │                     │  │ Target AZ-b  │
-           │  │  [efs-sg]    │                     │  │  [efs-sg]    │
-           │  └──────┬───────┘                     │  └──────┬───────┘
-           └─────────┼─────────────────────────────┴─────────┘
-                     └──────────────┐
-                                    ▼
-                           EFS File System
-                           (fs-xxxxxxxx)
-                           /
-                           └── infra-demo/         ← created by access point
-                               └── shared/
-                                   ├── ip-10-0-1-5.txt
-                                   └── ip-10-0-2-8.txt
-```
+
+`infra-demo/` is created by the access point; `shared/` holds one file per instance, written by `user_data.tpl`.
 
 ### Security Group Chain
 
-```
-app-sg  ──(TCP 2049 ingress)──►  efs-sg  (attached to each mount target)
+```mermaid
+flowchart LR
+    A["app-sg"] -->|TCP 2049 ingress| B["efs-sg<br/>(attached to each mount target)"]
 ```
 
 - `app-sg` is attached to every EC2 instance in the ASG.

@@ -6,26 +6,21 @@ EC2 instances in the ASG run the CloudWatch agent to push OS-level metrics and a
 
 ## End-to-End Flow
 
-```
-Terraform
-  │
-  ├── modules/security/iam     → Creates EC2 IAM role
-  │     └── Attaches policies:
-  │           ├── AmazonSSMManagedInstanceCore  (read SSM + use Session Manager)
-  │           └── CloudWatchAgentServerPolicy   (push metrics + logs to CloudWatch)
-  │
-  ├── modules/security/ssm     → Stores agent config in SSM Parameter Store
-  │     └── /cloudwatch-agent/config  (JSON, type: String)
-  │
-  └── modules/compute/asg      → EC2 instances launched with that IAM role
-        └── user_data.tpl runs on first boot:
-              1. Installs CloudWatch agent from AWS S3
-              2. Calls amazon-cloudwatch-agent-ctl to:
-                   a. Fetch config from SSM (/cloudwatch-agent/config)
-                   b. Apply config
-                   c. Start the agent (-s flag)
-              3. Agent registers as a systemd service → survives reboots
-              4. Agent begins pushing metrics + logs to CloudWatch
+```mermaid
+flowchart TD
+    TF["Terraform"] --> IAM["modules/security/iam<br/>Creates EC2 IAM role"]
+    IAM --> P1["AmazonSSMManagedInstanceCore<br/>(read SSM + use Session Manager)"]
+    IAM --> P2["CloudWatchAgentServerPolicy<br/>(push metrics + logs to CloudWatch)"]
+
+    TF --> SSM["modules/security/ssm<br/>Stores agent config in SSM Parameter Store"]
+    SSM --> PARAM["/cloudwatch-agent/config<br/>(JSON, type: String)"]
+
+    TF --> ASG["modules/compute/asg<br/>EC2 instances launched with that IAM role"]
+    ASG --> UD["user_data.tpl runs on first boot"]
+    UD --> S1["1. Install CloudWatch agent from AWS S3"]
+    S1 --> S2["2. amazon-cloudwatch-agent-ctl:<br/>fetch config from SSM → apply → start (-s)"]
+    S2 --> S3["3. Registers as systemd service<br/>(survives reboots)"]
+    S3 --> S4["4. Pushes metrics + logs to CloudWatch"]
 ```
 
 ## Why SSM Parameter Store for the Config

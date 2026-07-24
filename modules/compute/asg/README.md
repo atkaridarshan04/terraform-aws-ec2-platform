@@ -14,6 +14,8 @@ Launch template and Auto Scaling Group for the EC2 application tier.
 - **IMDSv2:** Enforced (`http_tokens = required`, hop limit = 1)
 - **EBS:** 20 GB encrypted root volume (`gp2` dev / `gp3` prod)
 
+See [asg-instance-config.md](../../../docs/asg-instance-config.md) for the reasoning behind IMDSv2, the mixed instances policy, instance refresh, and burstable CPU credits.
+
 ## User Data
 
 The ASG passes `user_data.tpl` (at the repo root) through `templatefile()` with these variables:

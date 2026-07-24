@@ -4,20 +4,13 @@ This document covers DNS setup with Route53 and TLS certificate provisioning wit
 
 ## Architecture
 
-```
-GoDaddy (registrar)
-    │  nameservers updated to Route53 NS records
-    ▼
-Route53 Hosted Zone  (modules/networking/route53)
-    ├── A  @    → ALB alias
-    ├── A  www  → ALB alias
-    └── CNAME   → ACM DNS validation record (auto-created by acm module)
-                        │
-                        ▼
-                  ACM Certificate  (modules/security/acm)
-                        │  certificate_arn
-                        ▼
-                  ALB HTTPS Listener (port 443)
+```mermaid
+flowchart TD
+    A["GoDaddy (registrar)"] -->|nameservers updated to Route53 NS records| B["Route53 Hosted Zone<br/>(modules/networking/route53)"]
+    B -->|"A  @"| C["ALB alias"]
+    B -->|"A  www"| C
+    B -->|CNAME: DNS validation record<br/>auto-created by acm module| D["ACM Certificate<br/>(modules/security/acm)"]
+    D -->|certificate_arn| E["ALB HTTPS Listener (port 443)"]
 ```
 
 ## How It Works
