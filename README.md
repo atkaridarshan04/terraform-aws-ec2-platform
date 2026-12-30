@@ -20,21 +20,12 @@ WAF, Route53 DNS, ACM TLS, and full CloudWatch observability.
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    Internet(["Internet"]) --> Route53["Route53<br/>DNS — apex + www A alias records → ALB"]
-    Route53 --> ACM["ACM<br/>TLS certificate, DNS-validated via Route53"]
-    ACM --> WAF["WAF<br/>Regional Web ACL — rate limiting, SQLi, common exploits"]
-    WAF --> ALB["ALB<br/>Public subnets, multi-AZ, HTTP → HTTPS redirect, HTTPS:443"]
-    ALB --> ASG["ASG / EC2<br/>Private subnets — nginx + psql client"]
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/architecture-dark.svg">
+  <img src="./assets/architecture-light.svg" alt="Architecture: A web app that keeps running when a server fails, and adds servers when it is busy">
+</picture>
 
-    ASG --> RDS["RDS PostgreSQL<br/>Database subnets, multi-AZ"]
-    ASG --> DDB["DynamoDB<br/>PAY_PER_REQUEST"]
-    ASG --> EFS["EFS<br/>Shared filesystem, /mnt/efs"]
-
-    ASG --> CW["CloudWatch<br/>Metrics, logs, alarms, dashboard"]
-    CW --> SNS["SNS → Email<br/>Alerts on ALARM and OK transitions"]
-```
+[Open the diagram in full size](./assets/architecture-full.png)
 
 ---
 
